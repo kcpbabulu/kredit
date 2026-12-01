@@ -1525,6 +1525,9 @@ function renderDashboard(res) {
     s.data = res;
     if (window.dakInstantUX && typeof window.dakInstantUX.onDashboardReady === 'function') {
         window.dakInstantUX.onDashboardReady(res);
+    }
+    if (window.dakSegEngine && typeof window.dakSegEngine.syncFromDashboard === 'function') {
+        window.dakSegEngine.syncFromDashboard(res);
     } 
     if(el('loader')) el('loader').style.display='none';
     
@@ -10519,7 +10522,7 @@ window.dakOpenSettingsCenter = function(){
  wrap.innerHTML=`<section class="dak-settings-shell" role="dialog" aria-modal="true" aria-labelledby="dak-settings-title">
    <header>
      <div>
-       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1605</span>
+       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1617</span>
        <h2 id="dak-settings-title">Pengaturan Aplikasi</h2>
        <p>Pusat kendali Administrator untuk akses pengguna, automasi Telegram, upload data, dan utilitas sistem.</p>
      </div>
@@ -10544,6 +10547,12 @@ window.dakOpenSettingsCenter = function(){
        <small>Unggah snapshot harian Excel/CSV, kelola arsip tanggal, dan sinkronisasi data.</small>
        <span class="dak-settings-link">Buka Upload Data <i class="fas fa-arrow-right"></i></span>
      </button>
+     <button type="button" data-settings-open="segments">
+       <span class="dak-settings-icon segments"><i class="fas fa-layer-group"></i></span>
+       <b>Segmentasi Kredit (L0LNTY · LYTITL · ECNAME)</b>
+       <small>Atur aturan KUR Mikro/Kecil, KPR, Karyawan, KMK, KI, atau tambah segmen baru ke seluruh DaKOPen.</small>
+       <span class="dak-settings-link">Atur Segmentasi <i class="fas fa-arrow-right"></i></span>
+     </button>
      <button type="button" data-settings-open="system" id="dak-settings-sysbtn">
        <span class="dak-settings-icon system"><i class="fas fa-microchip"></i></span>
        <b>Status Sistem &amp; Utilitas</b>
@@ -10554,7 +10563,7 @@ window.dakOpenSettingsCenter = function(){
    <div id="dak-settings-syspanel" class="dak-settings-syspanel" hidden>
      <div class="dak-sys-meta">
        <span><i class="fas fa-user-shield"></i> Sesi: <b>${String(userLabel).replace(/</g,'&lt;')}</b></span>
-       <span><i class="fas fa-code-branch"></i> Versi: <b>v1605</b></span>
+       <span><i class="fas fa-code-branch"></i> Versi: <b>v1617</b></span>
        <span id="dak-sys-net"><i class="fas fa-wifi"></i> Status: <b>${onlineTxt}</b></span>
        <span id="dak-sys-ping"><i class="fas fa-bolt"></i> Server: <b>Belum diuji</b></span>
      </div>
@@ -10578,6 +10587,7 @@ window.dakOpenSettingsCenter = function(){
    wrap.remove();
    if(type==='users')window.dakOpenAdmin();
    else if(type==='telegram')window.dakOpenTelegramConfig();
+   else if(type==='segments')window.dakOpenSegmentationManager();
    else if(type==='upload'){if(window.app&&typeof window.app.openUploadModal==='function')window.app.openUploadModal();}
  });
  const pingBtn=wrap.querySelector('#dak-sys-testping');
@@ -13349,6 +13359,11 @@ document.addEventListener('click',function(){});
   };
 
   function getCompLabel(r) {
+    if (window.dakSegEngine && typeof window.dakSegEngine.classify === 'function') {
+      const m = window.dakSegEngine.classify(r);
+      if (m && m.name && m.id !== 'lainnya') return m.name;
+    }
+    if (r.seg && r.seg !== 'Lainnya') return String(r.seg).trim();
     if (r.gol || r.type || r.jenis) return String(r.gol || r.type || r.jenis).trim();
     const rawTags = Array.isArray(r.tags) ? r.tags.join(' ') : String(r.tags || '');
     const t = rawTags.toUpperCase();
@@ -13661,7 +13676,7 @@ document.addEventListener('click',function(){});
         if (curComp && getCompLabel(r) !== curComp) return false;
         if (curSector && getSecLabel(r) !== curSector) return false;
         if (q) {
-          const hay = (String(r.nama || '') + ' ' + String(r.loan || '') + ' ' + String(r.pk || '') + ' ' + String(r.br || '') + ' ' + String(r.sektor || '') + ' ' + String(r.gol || '')).toLowerCase();
+          const hay = (String(r.nama || '') + ' ' + String(r.loan || '') + ' ' + String(r.pk || '') + ' ' + String(r.br || '') + ' ' + String(r.sektor || '') + ' ' + String(r.gol || '') + ' ' + String(r.l0 || '') + ' ' + String(r.ly || '') + ' ' + String(r.seg || '')).toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -14011,31 +14026,53 @@ document.addEventListener('click',function(){});
   if (window.dakProyeksiSuite) return;
 
   const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const GROUPS = [
+  let GROUPS = [
     {
       id: 'konsumtif', label: 'KONSUMTIF',
       rows: [
-        { key: 'multiguna', label: 'Multiguna (Non KPR)', hint: 'Konsumtif selain KPR & Karyawan' },
+        { key: 'karyawan', label: 'Kredit Karyawan', hint: 'LYTITL = KONSUMTIF - EFEKTIF RATA2' },
         { key: 'kpr', label: 'KPR', hint: 'ECNAME = SEK.EKONOMI PERUMAHAN LAIN' },
-        { key: 'karyawan', label: 'Kredit Karyawan', hint: 'LYTITL = KONSUMTIF - EFEKTIF RATA2' }
+        { key: 'multiguna', label: 'Multiguna (Non KPR)', hint: 'Konsumtif lainnya' }
       ]
     },
     {
       id: 'mikro', label: 'MIKRO',
       rows: [
-        { key: 'mikro_kur', label: 'Mikro KUR (Incl. Kur Kecil)', hint: 'Gol 10 / 25 / KUR' },
+        { key: 'kur_mikro', label: 'KUR Mikro', hint: 'Aturan KUR Mikro' },
+        { key: 'kur_kecil', label: 'KUR Kecil', hint: 'Aturan KUR Kecil' },
         { key: 'mikro_nonkur', label: 'Mikro Non KUR', hint: 'Produktif Mikro Non KUR' }
       ]
     },
     {
       id: 'kecil', label: 'KECIL (Exc. KUR)',
       rows: [
-        { key: 'kecil_kmk', label: 'Kecil Modal Kerja', hint: 'Produktif Kecil KMK' },
-        { key: 'kecil_inv', label: 'Kecil Investasi', hint: 'Produktif Kecil KI / Investasi' }
+        { key: 'kecil_kmk', label: 'Kecil Modal Kerja', hint: 'Aturan KMK' },
+        { key: 'kecil_inv', label: 'Kecil Investasi', hint: 'Aturan KI / Investasi' }
       ]
     }
   ];
-  const ALL_KEYS = GROUPS.flatMap(g => g.rows.map(r => r.key));
+  let ALL_KEYS = GROUPS.flatMap(g => g.rows.map(r => r.key));
+
+  function syncDynamicGroups(segs) {
+    if (!Array.isArray(segs) || !segs.length) return;
+    const grpOrder = [];
+    const byGrp = {};
+    segs.forEach(sg => {
+      if (!sg || sg.inProyeksi === false) return;
+      const gName = String(sg.group || 'LAINNYA').toUpperCase().trim();
+      const gId = gName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'lainnya';
+      if (!byGrp[gId]) {
+        byGrp[gId] = { id: gId, label: gName, rows: [] };
+        grpOrder.push(gId);
+      }
+      const hint = (sg.rules || []).slice(0, 2).map(rl => `${rl.field} ${rl.op} ${rl.val}`).join(' · ') || 'Segmen kustom';
+      byGrp[gId].rows.push({ key: sg.id, label: sg.name, hint });
+    });
+    if (grpOrder.length) {
+      GROUPS = grpOrder.map(id => byGrp[id]);
+      ALL_KEYS = GROUPS.flatMap(g => g.rows.map(r => r.key));
+    }
+  }
 
   let state = {
     monthKey: '',
@@ -14423,6 +14460,7 @@ document.addEventListener('click',function(){});
           state.branch = res.branch;
           state.lastDay = res.lastDay || 31;
           state.current = res.current || { os: 0, npl: 0, noa: 0 };
+          if (Array.isArray(res.segments) && res.segments.length) syncDynamicGroups(res.segments);
           state.segStats = res.segStats || {};
           state.autoGrid = cloneGrid(res.autoGrid);
           state.grid = cloneGrid(res.savedGrid || res.autoGrid);
@@ -14591,6 +14629,537 @@ document.addEventListener('click',function(){});
           if (window.showToast) window.showToast('Ringkasan proyeksi disalin untuk WhatsApp!', 'success');
         });
       }
+    }
+  };
+})();
+
+
+// =========================================================================
+// DAKOPEN v1617 — GLOBAL CREDIT SEGMENTATION ENGINE & SETTINGS MANAGER (L0LNTY, LYTITL, ECNAME)
+// =========================================================================
+(function () {
+  if (window.dakSegEngine) return;
+
+  const LS_KEY = 'dakopen_credit_segments_v1617';
+  const DEFAULT_SEGS = [
+    { id: 'karyawan', name: 'Kredit Karyawan', group: 'KONSUMTIF', color: '#0ea5e9', inProyeksi: true, match: 'ALL', rules: [{ field: 'LYTITL', op: 'eq', val: 'KONSUMTIF - EFEKTIF RATA2' }] },
+    { id: 'kpr', name: 'KPR', group: 'KONSUMTIF', color: '#10b981', inProyeksi: true, match: 'ALL', rules: [{ field: 'ECNAME', op: 'eq', val: 'SEK.EKONOMI PERUMAHAN LAIN' }] },
+    { id: 'multiguna', name: 'Multiguna (Non KPR)', group: 'KONSUMTIF', color: '#7c3aed', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KONSUM' }, { field: 'L0LNTY', op: 'contains', val: 'KONSUM' }] },
+    { id: 'kur_mikro', name: 'KUR Mikro', group: 'MIKRO', color: '#f59e0b', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KUR MIKRO' }, { field: 'L0LNTY', op: 'contains', val: 'KUR' }] },
+    { id: 'kur_kecil', name: 'KUR Kecil', group: 'MIKRO', color: '#d97706', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KUR KECIL' }] },
+    { id: 'mikro_nonkur', name: 'Mikro Non KUR', group: 'MIKRO', color: '#14b8a6', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'MIKRO' }, { field: 'L0LNTY', op: 'contains', val: 'MIKRO' }] },
+    { id: 'kecil_kmk', name: 'Kecil Modal Kerja', group: 'KECIL (Exc. KUR)', color: '#2563eb', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KMK' }, { field: 'L0LNTY', op: 'contains', val: 'KMK' }] },
+    { id: 'kecil_inv', name: 'Kecil Investasi', group: 'KECIL (Exc. KUR)', color: '#e11d48', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KI ' }, { field: 'LYTITL', op: 'contains', val: 'KI-' }, { field: 'LYTITL', op: 'contains', val: 'INVEST' }] }
+  ];
+
+  let activeSegments = (function () {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_SEGS));
+  })();
+
+  let distinctCache = { L0LNTY: [], LYTITL: [], ECNAME: [] };
+
+  const esc = s => (window.escapeHTML ? window.escapeHTML(s) : String(s == null ? '' : s));
+  const fmtShort = v => {
+    const n = Number(v) || 0, a = Math.abs(n);
+    if (a >= 1e12) return 'Rp ' + (n / 1e12).toFixed(2).replace('.', ',') + ' T';
+    if (a >= 1e9) return 'Rp ' + (n / 1e9).toFixed(2).replace('.', ',') + ' M';
+    if (a >= 1e6) return 'Rp ' + (n / 1e6).toFixed(1).replace('.', ',') + ' Jt';
+    return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  };
+
+  function evalRule(l0, ly, ec, rl) {
+    if (!rl || !rl.field) return false;
+    const fld = String(rl.field).toUpperCase().trim();
+    const src = fld === 'L0LNTY' ? l0 : (fld === 'ECNAME' ? ec : ly);
+    const val = String(rl.val == null ? '' : rl.val).toUpperCase().replace(/\s+/g, ' ').trim();
+    const op = String(rl.op || 'eq').toLowerCase();
+    if (!val) return false;
+    if (op === 'eq') return src === val;
+    if (op === 'neq') return src !== val;
+    if (op === 'contains') return src.indexOf(val) !== -1;
+    if (op === 'not_contains') return src.indexOf(val) === -1;
+    if (op === 'starts') return src.indexOf(val) === 0;
+    if (op === 'in') return val.split(',').map(x => x.trim()).filter(Boolean).indexOf(src) !== -1;
+    return src === val;
+  }
+
+  function classifyRow(r, listOverride) {
+    const segs = Array.isArray(listOverride) ? listOverride : activeSegments;
+    const l0 = String((r && (r.l0 || r.tipe_kredit || r.L0LNTY)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const ly = String((r && (r.ly || r.type || r.LYTITL)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const ec = String((r && (r.sektor || r.ec || r.ECNAME)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+    // If backend hasn't been redeployed yet (no l0 & no ly on row), keep r.seg if present
+    if (!l0 && !ly && !ec) {
+      return { id: 'lainnya', name: (r && r.seg) || 'Lainnya', group: (r && r.segGrp) || 'LAINNYA', color: '#64748b' };
+    }
+
+    for (let i = 0; i < segs.length; i++) {
+      const sg = segs[i];
+      if (!sg || !Array.isArray(sg.rules) || !sg.rules.length) continue;
+      const isAny = String(sg.match || 'ALL').toUpperCase() === 'ANY';
+      let ok = isAny ? false : true;
+      for (let j = 0; j < sg.rules.length; j++) {
+        const hit = evalRule(l0, ly, ec, sg.rules[j]);
+        if (isAny && hit) { ok = true; break; }
+        if (!isAny && !hit) { ok = false; break; }
+      }
+      if (ok) return sg;
+    }
+    return { id: 'lainnya', name: 'Lainnya', group: 'LAINNYA', color: '#64748b' };
+  }
+
+  function harvestDistinctFromLocal() {
+    const d = window.app && window.app.state && window.app.state.data;
+    const rows = (d && Array.isArray(d.all_list)) ? d.all_list : [];
+    const s0 = new Set(distinctCache.L0LNTY), s1 = new Set(distinctCache.LYTITL), s2 = new Set(distinctCache.ECNAME);
+    rows.forEach(r => {
+      if (r.l0) s0.add(String(r.l0).trim());
+      if (r.ly) s1.add(String(r.ly).trim());
+      if (r.sektor) s2.add(String(r.sektor).trim());
+    });
+    distinctCache = {
+      L0LNTY: Array.from(s0).sort(),
+      LYTITL: Array.from(s1).sort(),
+      ECNAME: Array.from(s2).sort()
+    };
+  }
+
+  function renderDashboardStrip() {
+    const view = document.getElementById('view-dash');
+    const d = window.app && window.app.state && window.app.state.data;
+    const rows = (d && Array.isArray(d.all_list)) ? d.all_list : [];
+    if (!view || !rows.length) return;
+
+    let strip = document.getElementById('dakDashSegStrip');
+    if (!strip) {
+      strip = document.createElement('section');
+      strip.id = 'dakDashSegStrip';
+      strip.className = 'dak-dash-segstrip glass-card rounded-[1.25rem] p-3.5 border border-white/60 dark:border-slate-700/60 bg-white/85 dark:bg-slate-800/85 shadow-sm';
+      const anchor = document.getElementById('dakDashViz') || view.querySelector('.grid');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(strip, anchor);
+      else view.appendChild(strip);
+    }
+
+    const stats = {};
+    activeSegments.forEach(sg => { stats[sg.id] = { seg: sg, os: 0, noa: 0, npl: 0 }; });
+    stats.lainnya = { seg: { id: 'lainnya', name: 'Lainnya', group: 'LAINNYA', color: '#64748b' }, os: 0, noa: 0, npl: 0 };
+
+    rows.forEach(r => {
+      const m = classifyRow(r);
+      const bucket = stats[m.id] || stats.lainnya;
+      const os = Number(r.os) || 0;
+      bucket.os += os;
+      bucket.noa += 1;
+      if ((parseInt(r.kol, 10) || 1) >= 3) bucket.npl += os;
+    });
+
+    const items = Object.values(stats).filter(x => x.noa > 0);
+    const isAdmin = !!(window.DAK_AUTH && window.DAK_AUTH.user && window.DAK_AUTH.user.role === 'admin');
+
+    strip.innerHTML = `
+      <div class="dak-segstrip-head">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fas fa-layer-group text-indigo-500"></i>
+          <b class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">Segmentasi Kredit Aktif</b>
+          <span class="text-[10px] font-bold text-slate-400 hidden sm:inline">· Ketuk segmen untuk lihat daftar debitur</span>
+        </div>
+        ${isAdmin ? `<button type="button" class="dak-segstrip-cfg" onclick="window.dakOpenSegmentationManager()"><i class="fas fa-sliders"></i> Atur Segmen</button>` : ''}
+      </div>
+      <div class="dak-segstrip-grid">
+        ${items.map(x => {
+          const nplPct = x.os > 0 ? (x.npl / x.os * 100) : 0;
+          const sid = x.seg.id.replace(/'/g, "\\'");
+          return `<button type="button" class="dak-segpill" onclick="window.dakSegEngine.openDrilldown('${sid}')" style="--seg-col:${esc(x.seg.color || '#2563eb')}">
+            <div class="dak-segpill-top"><span class="dak-segpill-dot"></span><b>${esc(x.seg.name)}</b></div>
+            <div class="dak-segpill-os">${fmtShort(x.os)}</div>
+            <div class="dak-segpill-meta"><span>${x.noa.toLocaleString('id-ID')} rek</span><span class="${nplPct > 5 ? 'text-rose-500 font-black' : ''}">NPL ${nplPct.toFixed(2)}%</span></div>
+          </button>`;
+        }).join('')}
+      </div>`;
+  }
+
+  window.dakSegEngine = {
+    getSegments() { return activeSegments; },
+    getDefaults() { return JSON.parse(JSON.stringify(DEFAULT_SEGS)); },
+    classify(r, listOverride) { return classifyRow(r, listOverride); },
+
+    setSegments(list) {
+      if (!Array.isArray(list) || !list.length) return;
+      activeSegments = list;
+      try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) {}
+      // Re-tag in-memory all_list immediately (0ms across whole app!)
+      const d = window.app && window.app.state && window.app.state.data;
+      if (d && Array.isArray(d.all_list)) {
+        d.all_list.forEach(r => {
+          const m = classifyRow(r);
+          r.segId = m.id;
+          r.seg = m.name;
+          r.segGrp = m.group;
+        });
+      }
+      renderDashboardStrip();
+      if (window.dakMasterKredit && window.dakMasterKredit.hasLocal() && document.getElementById('dakKrToolbar')) {
+        window.dakMasterKredit.apply();
+      }
+    },
+
+    syncFromDashboard(res) {
+      if (res && Array.isArray(res.segments) && res.segments.length) {
+        activeSegments = res.segments;
+        try { localStorage.setItem(LS_KEY, JSON.stringify(res.segments)); } catch (e) {}
+      }
+      harvestDistinctFromLocal();
+      setTimeout(renderDashboardStrip, 120);
+    },
+
+    openDrilldown(segId) {
+      const seg = activeSegments.find(x => x.id === segId) || { id: 'lainnya', name: 'Lainnya' };
+      if (typeof window.openPortfolioDrilldown === 'function') {
+        window.openPortfolioDrilldown({
+          title: 'SEGMEN: ' + seg.name.toUpperCase(),
+          label: 'Debitur pada segmentasi ' + seg.name,
+          sector: '',
+          test: r => classifyRow(r).id === seg.id
+        });
+      }
+    }
+  };
+
+  // =========================================================================
+  // INTERACTIVE SEGMENTATION MANAGER MODAL (Pengaturan Aplikasi -> Segmentasi Kredit)
+  // =========================================================================
+  window.dakOpenSegmentationManager = function () {
+    if (!window.DAK_AUTH || !window.DAK_AUTH.user || window.DAK_AUTH.user.role !== 'admin') {
+      if (window.showAppNotice) window.showAppNotice('Pengaturan Segmentasi hanya untuk Administrator.', 'error');
+      return;
+    }
+    const old = document.getElementById('dak-seg-modal');
+    if (old) old.remove();
+
+    let draft = JSON.parse(JSON.stringify(activeSegments));
+    let selectedIdx = 0;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'dak-seg-modal';
+    wrap.className = 'dak-admin-backdrop';
+    wrap.innerHTML = `
+      <section class="dak-seg-dialog" role="dialog" aria-modal="true" aria-labelledby="dak-seg-title">
+        <header class="dak-seg-head">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="dak-settings-eyebrow">RULE ENGINE · L0LNTY · LYTITL · ECNAME</span>
+              <button type="button" class="dak-back-settings-btn" id="dakSegBack"><i class="fas fa-arrow-left"></i> Pengaturan</button>
+            </div>
+            <h2 id="dak-seg-title">Segmentasi Kredit Global DaKOPen</h2>
+            <p>Atur prioritas &amp; aturan klasifikasi kredit menggunakan kolom <b>L0LNTY</b>, <b>LYTITL</b>, dan <b>ECNAME</b>. Otomatis berlaku di Dashboard, Master Kredit, dan Proyeksi Bulanan.</p>
+          </div>
+          <button type="button" id="dakSegClose" class="dak-up-closebtn" aria-label="Tutup">×</button>
+        </header>
+
+        <datalist id="dakDL_L0LNTY"></datalist>
+        <datalist id="dakDL_LYTITL"></datalist>
+        <datalist id="dakDL_ECNAME"></datalist>
+
+        <div class="dak-seg-body">
+          <!-- Left: Priority List -->
+          <div class="dak-seg-listcol">
+            <div class="dak-seg-colhead">
+              <b>Daftar Segmen (Urutan Prioritas)</b>
+              <button type="button" class="dak-seg-addbtn" id="dakSegAdd"><i class="fas fa-plus"></i> Segmen Baru</button>
+            </div>
+            <div class="dak-seg-list custom-scrollbar" id="dakSegList"></div>
+            <div class="dak-seg-unmapped" id="dakSegUnmapped"></div>
+          </div>
+
+          <!-- Right: Rule Editor -->
+          <div class="dak-seg-editcol custom-scrollbar" id="dakSegEditor"></div>
+        </div>
+
+        <footer class="dak-seg-foot">
+          <button type="button" class="dak-pr-btn" id="dakSegReset"><i class="fas fa-rotate-left"></i> Reset Bawaan</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" class="dak-pr-btn" id="dakSegCancel">Batal</button>
+            <button type="button" class="dak-pr-btn is-save" id="dakSegSave"><i class="fas fa-floppy-disk"></i> Simpan &amp; Terapkan ke Seluruh DaKOPen</button>
+          </div>
+        </footer>
+      </section>`;
+    document.body.appendChild(wrap);
+
+    function fillDatalists() {
+      harvestDistinctFromLocal();
+      ['L0LNTY', 'LYTITL', 'ECNAME'].forEach(f => {
+        const dl = document.getElementById('dakDL_' + f);
+        if (!dl) return;
+        dl.innerHTML = (distinctCache[f] || []).map(v => `<option value="${esc(v)}"></option>`).join('');
+      });
+    }
+
+    function computeLiveStats() {
+      const d = window.app && window.app.state && window.app.state.data;
+      const rows = (d && Array.isArray(d.all_list)) ? d.all_list : [];
+      const map = {};
+      draft.forEach(s => { map[s.id] = { noa: 0, os: 0, samples: [] }; });
+      const unmapped = { noa: 0, os: 0 };
+      rows.forEach(r => {
+        const m = classifyRow(r, draft);
+        if (map[m.id]) {
+          map[m.id].noa++;
+          map[m.id].os += Number(r.os) || 0;
+          if (map[m.id].samples.length < 4) map[m.id].samples.push(r.nama);
+        } else {
+          unmapped.noa++;
+          unmapped.os += Number(r.os) || 0;
+        }
+      });
+      return { map, unmapped, total: rows.length };
+    }
+
+    function renderList() {
+      const host = document.getElementById('dakSegList');
+      const unm = document.getElementById('dakSegUnmapped');
+      if (!host) return;
+      const st = computeLiveStats();
+
+      host.innerHTML = draft.map((sg, idx) => {
+        const info = st.map[sg.id] || { noa: 0, os: 0 };
+        return `
+        <div class="dak-seg-item ${idx === selectedIdx ? 'is-on' : ''}" data-sidx="${idx}">
+          <span class="dak-seg-dot" style="background:${esc(sg.color || '#2563eb')}"></span>
+          <div class="dak-seg-imeta">
+            <b>${idx + 1}. ${esc(sg.name)}</b>
+            <small>${esc(sg.group)} · ${info.noa.toLocaleString('id-ID')} rek · ${fmtShort(info.os)}</small>
+          </div>
+          <div class="dak-seg-iacts">
+            <button type="button" data-move="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Naikkan prioritas">↑</button>
+            <button type="button" data-move="down" data-idx="${idx}" ${idx === draft.length - 1 ? 'disabled' : ''} title="Turunkan prioritas">↓</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      host.querySelectorAll('.dak-seg-item').forEach(el => {
+        el.addEventListener('click', e => {
+          const mv = e.target.closest('[data-move]');
+          if (mv) {
+            e.stopPropagation();
+            const i = Number(mv.dataset.idx);
+            const j = mv.dataset.move === 'up' ? i - 1 : i + 1;
+            if (j >= 0 && j < draft.length) {
+              const tmp = draft[i]; draft[i] = draft[j]; draft[j] = tmp;
+              selectedIdx = j;
+              renderList();
+              renderEditor();
+            }
+            return;
+          }
+          selectedIdx = Number(el.dataset.sidx);
+          renderList();
+          renderEditor();
+        });
+      });
+
+      if (unm) {
+        unm.innerHTML = st.total
+          ? `<i class="fas fa-circle-info"></i> Belum terpetakan (Lainnya): <b>${st.unmapped.noa.toLocaleString('id-ID')} rek</b> (${fmtShort(st.unmapped.os)})`
+          : `<i class="fas fa-circle-info"></i> Muat Dashboard terlebih dahulu untuk pratinjau NOA/OS langsung.`;
+      }
+    }
+
+    function renderEditor() {
+      const box = document.getElementById('dakSegEditor');
+      if (!box) return;
+      const sg = draft[selectedIdx];
+      if (!sg) { box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Pilih segmen di sebelah kiri.</div>'; return; }
+      const st = computeLiveStats();
+      const info = st.map[sg.id] || { noa: 0, os: 0, samples: [] };
+      const existingGroups = Array.from(new Set(['KONSUMTIF', 'MIKRO', 'KECIL (Exc. KUR)', 'MENENGAH', 'KORPORASI'].concat(draft.map(x => x.group))));
+
+      box.innerHTML = `
+        <div class="dak-seg-edhead">
+          <b>Edit Segmen #${selectedIdx + 1}</b>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="dak-pr-btn" id="dakSegDup"><i class="fas fa-copy"></i> Duplikat</button>
+            <button type="button" class="dak-k1-clrbtn" id="dakSegDel" ${draft.length <= 1 ? 'disabled' : ''}><i class="fas fa-trash"></i> Hapus</button>
+          </div>
+        </div>
+
+        <div class="dak-seg-formgrid">
+          <label>Nama Segmentasi
+            <input type="text" id="dakSegName" value="${esc(sg.name)}" placeholder="Contoh: KUR Mikro / KPR / Kredit Pensiunan"/>
+          </label>
+          <label>Kelompok Induk (Bisa ketik baru)
+            <input type="text" id="dakSegGroup" list="dakSegGroupDL" value="${esc(sg.group)}" placeholder="KONSUMTIF / MIKRO / KECIL"/>
+            <datalist id="dakSegGroupDL">${existingGroups.map(g => `<option value="${esc(g)}"></option>`).join('')}</datalist>
+          </label>
+          <label>Warna Identitas
+            <div class="flex items-center gap-2">
+              <input type="color" id="dakSegColor" value="${esc(sg.color || '#2563eb')}" class="dak-seg-colinp"/>
+              <label class="dak-seg-chk"><input type="checkbox" id="dakSegProy" ${sg.inProyeksi !== false ? 'checked' : ''}/> Tampilkan di Proyeksi Bulanan</label>
+            </div>
+          </label>
+          <label>Logika Pencocokan Aturan
+            <select id="dakSegMatch">
+              <option value="ALL" ${sg.match !== 'ANY' ? 'selected' : ''}>Semua aturan harus cocok (AND)</option>
+              <option value="ANY" ${sg.match === 'ANY' ? 'selected' : ''}>Salah satu aturan cocok (OR)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="dak-seg-ruleshead">
+          <b>Aturan Klasifikasi (L0LNTY · LYTITL · ECNAME)</b>
+          <button type="button" class="dak-seg-addbtn" id="dakSegAddRule"><i class="fas fa-plus"></i> Tambah Aturan</button>
+        </div>
+        <div class="dak-seg-rules" id="dakSegRules">
+          ${(sg.rules || []).map((rl, rIdx) => `
+            <div class="dak-seg-rulerow" data-ridx="${rIdx}">
+              <select class="dak-sr-field">
+                <option value="L0LNTY" ${rl.field === 'L0LNTY' ? 'selected' : ''}>L0LNTY</option>
+                <option value="LYTITL" ${rl.field === 'LYTITL' ? 'selected' : ''}>LYTITL</option>
+                <option value="ECNAME" ${rl.field === 'ECNAME' ? 'selected' : ''}>ECNAME</option>
+              </select>
+              <select class="dak-sr-op">
+                <option value="eq" ${rl.op === 'eq' ? 'selected' : ''}>Sama dengan (=)</option>
+                <option value="in" ${rl.op === 'in' ? 'selected' : ''}>Salah satu dari (koma)</option>
+                <option value="contains" ${rl.op === 'contains' ? 'selected' : ''}>Mengandung</option>
+                <option value="starts" ${rl.op === 'starts' ? 'selected' : ''}>Diawali</option>
+                <option value="not_contains" ${rl.op === 'not_contains' ? 'selected' : ''}>Tidak mengandung</option>
+                <option value="neq" ${rl.op === 'neq' ? 'selected' : ''}>Tidak sama (≠)</option>
+              </select>
+              <input type="text" class="dak-sr-val" list="dakDL_${esc(rl.field || 'LYTITL')}" value="${esc(rl.val || '')}" placeholder="Ketik atau pilih dari data snapshot…"/>
+              <button type="button" class="dak-sr-rm" title="Hapus aturan">×</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="dak-seg-preview">
+          <div><i class="fas fa-bolt text-emerald-500"></i> Pratinjau Cocok di Snapshot Aktif: <b>${info.noa.toLocaleString('id-ID')} rekening</b> · <b>${fmtShort(info.os)}</b></div>
+          ${info.samples.length ? `<small>Contoh: ${info.samples.map(esc).join(', ')}</small>` : `<small>Belum ada rekening cocok (atau muat ulang data setelah deploy Code.gs v1617).</small>`}
+        </div>
+      `;
+
+      box.querySelector('#dakSegName').oninput = e => { sg.name = e.target.value; renderList(); };
+      box.querySelector('#dakSegGroup').oninput = e => { sg.group = e.target.value.toUpperCase(); renderList(); };
+      box.querySelector('#dakSegColor').oninput = e => { sg.color = e.target.value; renderList(); };
+      box.querySelector('#dakSegProy').onchange = e => { sg.inProyeksi = e.target.checked; };
+      box.querySelector('#dakSegMatch').onchange = e => { sg.match = e.target.value; renderList(); renderEditor(); };
+
+      box.querySelector('#dakSegAddRule').onclick = () => {
+        sg.rules = sg.rules || [];
+        sg.rules.push({ field: 'L0LNTY', op: 'eq', val: '' });
+        renderEditor();
+      };
+      box.querySelector('#dakSegDup').onclick = () => {
+        const copy = JSON.parse(JSON.stringify(sg));
+        copy.id = 'seg_' + Date.now();
+        copy.name = sg.name + ' (Salinan)';
+        draft.splice(selectedIdx + 1, 0, copy);
+        selectedIdx++;
+        renderList();
+        renderEditor();
+      };
+      box.querySelector('#dakSegDel').onclick = () => {
+        if (draft.length <= 1) return;
+        draft.splice(selectedIdx, 1);
+        selectedIdx = Math.max(0, selectedIdx - 1);
+        renderList();
+        renderEditor();
+      };
+
+      box.querySelectorAll('.dak-seg-rulerow').forEach(rowEl => {
+        const rIdx = Number(rowEl.dataset.ridx);
+        const fSel = rowEl.querySelector('.dak-sr-field');
+        const oSel = rowEl.querySelector('.dak-sr-op');
+        const vInp = rowEl.querySelector('.dak-sr-val');
+        const rmBtn = rowEl.querySelector('.dak-sr-rm');
+        fSel.onchange = () => {
+          sg.rules[rIdx].field = fSel.value;
+          vInp.setAttribute('list', 'dakDL_' + fSel.value);
+          renderList();
+        };
+        oSel.onchange = () => { sg.rules[rIdx].op = oSel.value; renderList(); };
+        vInp.oninput = () => { sg.rules[rIdx].val = vInp.value; renderList(); };
+        rmBtn.onclick = () => {
+          sg.rules.splice(rIdx, 1);
+          renderList();
+          renderEditor();
+        };
+      });
+    }
+
+    wrap.querySelector('#dakSegClose').onclick = () => wrap.remove();
+    wrap.querySelector('#dakSegCancel').onclick = () => wrap.remove();
+    wrap.querySelector('#dakSegBack').onclick = () => { wrap.remove(); if (window.dakOpenSettingsCenter) window.dakOpenSettingsCenter(); };
+    wrap.addEventListener('click', e => { if (e.target === wrap) wrap.remove(); });
+
+    wrap.querySelector('#dakSegAdd').onclick = () => {
+      draft.push({
+        id: 'seg_' + Date.now(),
+        name: 'Segmen Baru',
+        group: 'PRODUKTIF',
+        color: '#6366f1',
+        inProyeksi: true,
+        match: 'ALL',
+        rules: [{ field: 'L0LNTY', op: 'eq', val: '' }]
+      });
+      selectedIdx = draft.length - 1;
+      renderList();
+      renderEditor();
+    };
+
+    wrap.querySelector('#dakSegReset').onclick = () => {
+      draft = window.dakSegEngine.getDefaults();
+      selectedIdx = 0;
+      renderList();
+      renderEditor();
+    };
+
+    wrap.querySelector('#dakSegSave').onclick = () => {
+      const btn = wrap.querySelector('#dakSegSave');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan…';
+      const actor = (window.DAK_AUTH && window.DAK_AUTH.user && (window.DAK_AUTH.user.name || window.DAK_AUTH.user.username)) || 'Administrator';
+      google.script.run
+        .withSuccessHandler(res => {
+          const finalSegs = (res && Array.isArray(res.segments)) ? res.segments : draft;
+          window.dakSegEngine.setSegments(finalSegs);
+          if (window.showToast) window.showToast('Segmentasi kredit disimpan & diterapkan ke seluruh DaKOPen!', 'success');
+          wrap.remove();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Simpan &amp; Terapkan ke Seluruh DaKOPen';
+          if (window.showToast) window.showToast('Gagal menyimpan segmentasi: ' + (err && err.message ? err.message : err), 'error');
+        })
+        .adminSaveCreditSegments(draft, actor);
+    };
+
+    // Fetch latest server config + distinct values from snapshot
+    fillDatalists();
+    renderList();
+    renderEditor();
+    const dt = document.getElementById('selDate')?.value || '';
+    if (window.google && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(res => {
+        if (!res) return;
+        if (res.distinct) {
+          distinctCache = {
+            L0LNTY: Array.from(new Set((distinctCache.L0LNTY || []).concat(res.distinct.L0LNTY || []))).sort(),
+            LYTITL: Array.from(new Set((distinctCache.LYTITL || []).concat(res.distinct.LYTITL || []))).sort(),
+            ECNAME: Array.from(new Set((distinctCache.ECNAME || []).concat(res.distinct.ECNAME || []))).sort()
+          };
+          fillDatalists();
+        }
+        if (Array.isArray(res.segments) && res.segments.length) {
+          draft = JSON.parse(JSON.stringify(res.segments));
+          activeSegments = res.segments;
+          renderList();
+          renderEditor();
+        }
+      }).getCreditSegments(dt);
     }
   };
 })();
