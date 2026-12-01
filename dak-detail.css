@@ -4072,3 +4072,179 @@ html.dark .dak-k1-delta { color: #fca5a5; }
   cursor: pointer;
 }
 html.dark .dak-k1-rmbtn { background: rgba(255, 255, 255, 0.14); color: #e2e8f0; }
+
+/* =====================================================================
+   v1616 — Proyeksi Pencairan & Pelunasan Bulanan (Matrix Editor & Controls)
+   ===================================================================== */
+.dak-pr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  min-height: 34px !important;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dak-pr-btn:hover { border-color: #2563eb; color: #2563eb; }
+.dak-pr-btn.is-save { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+.dak-pr-btn.is-save:hover { background: #1d4ed8; color: #ffffff; }
+.dak-pr-btn.is-excel { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.35); color: #047857; }
+.dak-pr-btn.is-wa { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #15803d; }
+html.dark .dak-pr-btn { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+html.dark .dak-pr-btn.is-save { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+html.dark .dak-pr-btn.is-excel { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+html.dark .dak-pr-btn.is-wa { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+
+.dak-pkpi-val {
+  font-size: 18px;
+  font-weight: 900;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  margin-top: 3px;
+  line-height: 1.2;
+}
+.dak-pkpi-val small { font-size: 11px; font-weight: 700; opacity: 0.75; }
+
+.dak-pr-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: rgba(248, 250, 252, 0.9);
+  scrollbar-width: none;
+}
+.dak-pr-tabs::-webkit-scrollbar { display: none; }
+html.dark .dak-pr-tabs { background: rgba(15, 23, 42, 0.85); border-color: #334155; }
+.dak-pr-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  min-height: 32px !important;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dak-pr-tab.is-on {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+html.dark .dak-pr-tab { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+html.dark .dak-pr-tab.is-on { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+
+.dak-pr-tablewrap {
+  overflow-x: auto;
+  width: 100%;
+}
+.dak-pr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.dak-pr-table th, .dak-pr-table td {
+  border: 1px solid #e2e8f0;
+  padding: 6px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+html.dark .dak-pr-table th, html.dark .dak-pr-table td { border-color: #334155; }
+.dak-pr-table thead th {
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-align: center;
+}
+html.dark .dak-pr-table thead th { background: #0f172a; color: #cbd5e1; }
+.dak-pr-table th.dak-pr-whead { background: #e0e7ff; color: #1e3a8a; }
+.dak-pr-table th.dak-pr-whead.is-tot, .dak-pr-table th.is-tot { background: #dbeafe; color: #1d4ed8; }
+html.dark .dak-pr-table th.dak-pr-whead { background: rgba(79, 70, 229, 0.28); color: #c7d2fe; }
+html.dark .dak-pr-table th.dak-pr-whead.is-tot, html.dark .dak-pr-table th.is-tot { background: rgba(37, 99, 235, 0.32); color: #93c5fd; }
+
+.dak-pr-stickycol {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  text-align: left !important;
+  background: #ffffff;
+  min-width: 185px;
+  max-width: 230px;
+}
+html.dark .dak-pr-stickycol { background: #1e293b; color: #f8fafc; }
+.dak-pr-segname { font-weight: 800; color: #0f172a; font-size: 11.5px; }
+.dak-pr-seghint { font-size: 9.5px; font-weight: 600; color: #64748b; }
+html.dark .dak-pr-segname { color: #f8fafc; }
+html.dark .dak-pr-seghint { color: #94a3b8; }
+
+.dak-pr-grprow td {
+  text-align: left !important;
+  font-weight: 900;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  background: rgba(99, 102, 241, 0.1);
+  color: #3730a3;
+  padding: 7px 10px;
+}
+html.dark .dak-pr-grprow td { background: rgba(99, 102, 241, 0.22); color: #c7d2fe; }
+
+.dak-pr-inpcell { padding: 3px 4px !important; min-width: 78px; }
+.dak-pr-inpcell input {
+  width: 100%;
+  min-width: 68px;
+  min-height: 30px !important;
+  padding: 4px 6px !important;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px !important;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+}
+.dak-pr-inpcell input:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+html.dark .dak-pr-inpcell input { background: #0f172a; border-color: #475569; color: #f8fafc; }
+
+.dak-pr-net { font-family: ui-monospace, monospace; font-weight: 900; background: rgba(248, 250, 252, 0.7); }
+.dak-pr-net.is-pos { color: #059669; }
+.dak-pr-net.is-neg { color: #dc2626; }
+html.dark .dak-pr-net { background: rgba(15, 23, 42, 0.5); }
+html.dark .dak-pr-net.is-pos { color: #34d399; }
+html.dark .dak-pr-net.is-neg { color: #fca5a5; }
+.dak-pr-tot { font-family: ui-monospace, monospace; font-weight: 700; background: rgba(239, 246, 255, 0.55); }
+html.dark .dak-pr-tot { background: rgba(30, 58, 138, 0.2); }
+
+.dak-pr-subrow td {
+  font-family: ui-monospace, monospace;
+  font-weight: 800;
+  background: #f8fafc;
+  color: #1e293b;
+}
+html.dark .dak-pr-subrow td { background: #0f172a; color: #e2e8f0; }
+.dak-pr-gtrow td {
+  font-family: ui-monospace, monospace;
+  font-weight: 900;
+  background: #1e293b;
+  color: #ffffff;
+}
+.dak-pr-gtrow td.dak-pr-stickycol { background: #0f172a; color: #ffffff; }

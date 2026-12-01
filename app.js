@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded',()=>{updateNetworkStatus();if(windo
 // V120 · Unified Work Centers. Existing view IDs/renderers/endpoints remain the source of truth.
 const DAK_UNIFIED_CENTERS = {
   ops:{title:'Credit Operations Center',subtitle:'Aktivitas, pemantauan, dan tindak lanjut seluruh fasilitas kredit.',tabs:[['Mutasi Kredit','view-mutasi','fa-arrow-right-arrow-left'],['Penagihan','view-collection','fa-phone'],['Early Warning','view-watchlist','fa-eye'],['Perubahan Kualitas','view-freshdrop','fa-arrow-trend-down'],['Jatuh Tempo','view-maturity','fa-calendar-days'],['Hapus Buku','view-writeoff','fa-file-circle-xmark']]},
-  executive:{title:'Portfolio Intelligence Center',subtitle:'Analisis konsentrasi, kualitas, dan proyeksi risiko portofolio.',tabs:[['Konsentrasi Debitur','view-top','fa-ranking-star'],['Peta Risiko','view-risk','fa-border-all'],['Kualitas Vintage','view-vintage','fa-chart-line'],['Simulasi Risiko','view-stress','fa-gauge-high'],['Proyeksi CKPN','view-ckpn','fa-calculator']]},
+  executive:{title:'Portfolio Intelligence Center',subtitle:'Analisis konsentrasi, kualitas, dan proyeksi risiko portofolio.',tabs:[['Konsentrasi Debitur','view-top','fa-ranking-star'],['Peta Risiko','view-risk','fa-border-all'],['Kualitas Vintage','view-vintage','fa-chart-line'],['Simulasi Risiko','view-stress','fa-gauge-high'],['Proyeksi CKPN','view-ckpn','fa-calculator'],['Proyeksi Bulanan','view-proyeksi','fa-calendar-check']]},
   data:{title:'Debtor & Portfolio Data Center',subtitle:'Pencarian, arsip, dan riwayat fasilitas dalam satu ruang kerja.',tabs:[['Master Kredit','view-kredit','fa-database'],['Arsip Kredit','view-archive','fa-box-archive'],['Riwayat Debitur','view-journey','fa-route']]}
 };
 const DAK_QUICK_KEY='dakopen_quick_views_v124';
@@ -196,7 +196,7 @@ function dakRenderUnifiedNav(viewId){
  if(!host)return;
  if(!group){host.classList.add('hidden');host.innerHTML='';document.querySelectorAll('[data-center-nav]').forEach(b=>b.classList.remove('is-center-active'));document.querySelectorAll('.dak-dock-item').forEach(b=>b.classList.toggle('is-active',b.dataset.dock==='home'&&viewId==='view-dash'));return;}
  const cfg=DAK_UNIFIED_CENTERS[group];
- const permMap={'view-collection':'collection','view-watchlist':'watchlist','view-freshdrop':'freshdrop','view-maturity':'maturity','view-writeoff':'writeoff','view-top':'top','view-risk':'risk','view-vintage':'vintage','view-stress':'stress','view-ckpn':'ckpn','view-kredit':'kredit','view-mutasi':'mutasi','view-archive':'archive','view-journey':'journey'};
+ const permMap={'view-collection':'collection','view-watchlist':'watchlist','view-freshdrop':'freshdrop','view-maturity':'maturity','view-writeoff':'writeoff','view-top':'top','view-risk':'risk','view-vintage':'vintage','view-stress':'stress','view-ckpn':'ckpn','view-proyeksi':'ckpn','view-kredit':'kredit','view-mutasi':'mutasi','view-archive':'archive','view-journey':'journey'};
  const user=window.DAK_AUTH&&window.DAK_AUTH.user;
  const tabs=cfg.tabs.filter(t=>!user||user.role==='admin'||(user.permissions&&user.permissions[permMap[t[1]]]));
  const quick=dakReadQuickViews();quick.recent=[viewId,...(quick.recent||[]).filter(x=>x!==viewId)].slice(0,8);dakWriteQuickViews(quick);
@@ -217,7 +217,7 @@ function dakRenderUnifiedNav(viewId){
  document.querySelectorAll('[data-center-nav]').forEach(b=>b.classList.toggle('is-center-active',b.dataset.centerNav===group));
  document.querySelectorAll('.dak-dock-item').forEach(b=>b.classList.toggle('is-active',b.dataset.dock===group));
 }
-function dakOpenUnifiedCenter(group,initialView){const cfg=DAK_UNIFIED_CENTERS[group];if(!cfg)return;const permMap={'view-collection':'collection','view-watchlist':'watchlist','view-freshdrop':'freshdrop','view-maturity':'maturity','view-writeoff':'writeoff','view-top':'top','view-risk':'risk','view-vintage':'vintage','view-stress':'stress','view-ckpn':'ckpn','view-kredit':'kredit','view-mutasi':'mutasi','view-archive':'archive','view-journey':'journey'};const u=window.DAK_AUTH&&window.DAK_AUTH.user;const allowed=cfg.tabs.filter(t=>!u||u.role==='admin'||(u.permissions&&u.permissions[permMap[t[1]]]));if(!allowed.length){window.showAppNotice('Akun Anda tidak memiliki akses ke pusat kerja ini.','error');return;}const target=allowed.some(t=>t[1]===initialView)?initialView:allowed[0][1];if(group==='data'&&target==='view-archive'){window.app.loadArchiveData();return;}if(group==='data'&&target==='view-journey'){window.app.switchTab(target);if(window.app.state&&window.app.state.data&&window.app.state.data.npl_list)window.app.renderJourneyPage();return;}window.app.switchTab(target);}
+function dakOpenUnifiedCenter(group,initialView){const cfg=DAK_UNIFIED_CENTERS[group];if(!cfg)return;const permMap={'view-collection':'collection','view-watchlist':'watchlist','view-freshdrop':'freshdrop','view-maturity':'maturity','view-writeoff':'writeoff','view-top':'top','view-risk':'risk','view-vintage':'vintage','view-stress':'stress','view-ckpn':'ckpn','view-proyeksi':'ckpn','view-kredit':'kredit','view-mutasi':'mutasi','view-archive':'archive','view-journey':'journey'};const u=window.DAK_AUTH&&window.DAK_AUTH.user;const allowed=cfg.tabs.filter(t=>!u||u.role==='admin'||(u.permissions&&u.permissions[permMap[t[1]]]));if(!allowed.length){window.showAppNotice('Akun Anda tidak memiliki akses ke pusat kerja ini.','error');return;}const target=allowed.some(t=>t[1]===initialView)?initialView:allowed[0][1];if(group==='data'&&target==='view-archive'){window.app.loadArchiveData();return;}if(group==='data'&&target==='view-journey'){window.app.switchTab(target);if(window.app.state&&window.app.state.data&&window.app.state.data.npl_list)window.app.renderJourneyPage();return;}window.app.switchTab(target);}
 
 window.app = (function() {
   var s = { 
@@ -1034,6 +1034,7 @@ function refresh(viewId) {
     
     // 4. Manajemen Risiko (CKPN, Risk Matrix, Stress, Vintage)
     else if(id === 'view-ckpn') google.script.run.withSuccessHandler(renderCKPNPage).getCKPNEstimate(s.filter.b, s.filter.d);
+    else if(id === 'view-proyeksi') { if (window.dakProyeksiSuite) window.dakProyeksiSuite.load(); }
     else if(id === 'view-risk') google.script.run.withSuccessHandler(renderRiskMatrix).getRiskMatrixData(s.filter.b, s.filter.d);
     else if(id === 'view-vintage') google.script.run.withSuccessHandler(renderVintagePage).getVintageData(s.filter.b, s.filter.d);
     else if(id === 'view-stress') google.script.run.withSuccessHandler(initStressTest).getCKPNEstimate(s.filter.b, s.filter.d);
@@ -10492,7 +10493,7 @@ window.dakShowLogin = function() {
 };
 window.dakApplyPermissions = function() {
   const user=window.DAK_AUTH.user; if(!user) return;
-  const ids={'view-dash':'dashboard','view-journey':'journey','view-archive':'archive','view-report':'report','view-map':'map','view-nplall':'nplall','view-nplkur':'nplkur','view-nplkonsumtif':'nplkonsumtif','view-nplprod':'nplprod','view-collection':'collection','view-watchlist':'watchlist','view-freshdrop':'freshdrop','view-maturity':'maturity','view-writeoff':'writeoff','view-top':'top','view-risk':'risk','view-vintage':'vintage','view-stress':'stress','view-ckpn':'ckpn','view-kredit':'kredit','view-mutasi':'mutasi'};
+  const ids={'view-dash':'dashboard','view-journey':'journey','view-archive':'archive','view-report':'report','view-map':'map','view-nplall':'nplall','view-nplkur':'nplkur','view-nplkonsumtif':'nplkonsumtif','view-nplprod':'nplprod','view-collection':'collection','view-watchlist':'watchlist','view-freshdrop':'freshdrop','view-maturity':'maturity','view-writeoff':'writeoff','view-top':'top','view-risk':'risk','view-vintage':'vintage','view-stress':'stress','view-ckpn':'ckpn','view-proyeksi':'ckpn','view-kredit':'kredit','view-mutasi':'mutasi'};
   document.querySelectorAll('#sidebar .nav-btn').forEach(btn=>{if(btn.dataset.centerNav)return;const m=btn.getAttribute('onclick')||'';const match=m.match(/view-[a-z0-9-]+/);if(!match)return;const key=ids[match[0]];if(key && user.role!=='admin' && !(user.permissions&&user.permissions[key]))btn.classList.add('hidden');else btn.classList.remove('hidden');});
   const centerPerms={ops:['collection','watchlist','freshdrop','maturity','writeoff'],executive:['top','risk','vintage','stress','ckpn'],data:['kredit','mutasi','archive','journey']};
   document.querySelectorAll('[data-center-nav]').forEach(btn=>{const keys=centerPerms[btn.dataset.centerNav]||[];btn.classList.toggle('hidden',user.role!=='admin'&&!keys.some(k=>user.permissions&&user.permissions[k]));});
@@ -13996,6 +13997,598 @@ document.addEventListener('click',function(){});
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(msg).then(() => {
           if (window.showToast) window.showToast('Ringkasan skenario simulasi disalin ke clipboard!', 'success');
+        });
+      }
+    }
+  };
+})();
+
+
+// =========================================================================
+// DAKOPEN v1616 — PROYEKSI PENCAIRAN & PELUNASAN BULANAN (INTERACTIVE SUITE)
+// =========================================================================
+(function () {
+  if (window.dakProyeksiSuite) return;
+
+  const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const GROUPS = [
+    {
+      id: 'konsumtif', label: 'KONSUMTIF',
+      rows: [
+        { key: 'multiguna', label: 'Multiguna (Non KPR)', hint: 'Konsumtif selain KPR & Karyawan' },
+        { key: 'kpr', label: 'KPR', hint: 'ECNAME = SEK.EKONOMI PERUMAHAN LAIN' },
+        { key: 'karyawan', label: 'Kredit Karyawan', hint: 'LYTITL = KONSUMTIF - EFEKTIF RATA2' }
+      ]
+    },
+    {
+      id: 'mikro', label: 'MIKRO',
+      rows: [
+        { key: 'mikro_kur', label: 'Mikro KUR (Incl. Kur Kecil)', hint: 'Gol 10 / 25 / KUR' },
+        { key: 'mikro_nonkur', label: 'Mikro Non KUR', hint: 'Produktif Mikro Non KUR' }
+      ]
+    },
+    {
+      id: 'kecil', label: 'KECIL (Exc. KUR)',
+      rows: [
+        { key: 'kecil_kmk', label: 'Kecil Modal Kerja', hint: 'Produktif Kecil KMK' },
+        { key: 'kecil_inv', label: 'Kecil Investasi', hint: 'Produktif Kecil KI / Investasi' }
+      ]
+    }
+  ];
+  const ALL_KEYS = GROUPS.flatMap(g => g.rows.map(r => r.key));
+
+  let state = {
+    monthKey: '',
+    branch: 'ALL',
+    lastDay: 31,
+    current: { os: 0, npl: 0, noa: 0 },
+    segStats: {},
+    autoGrid: null,
+    grid: null,
+    savedMeta: null,
+    activeTab: window.innerWidth < 1024 ? 'w0' : 'all', // 'all' | 'w0'..'w4' | 'tot'
+    dirty: false,
+    chart: null
+  };
+
+  const isDark = () => document.documentElement.classList.contains('dark');
+  const esc = s => (window.escapeHTML ? window.escapeHTML(s) : String(s == null ? '' : s));
+  const fmtJt = v => {
+    const n = Number(v) || 0;
+    return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100);
+  };
+  const fmtRp = v => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(v) || 0));
+  const fmtShort = v => {
+    const n = Number(v) || 0, a = Math.abs(n);
+    if (a >= 1e12) return 'Rp ' + (n / 1e12).toFixed(2).replace('.', ',') + ' T';
+    if (a >= 1e9) return 'Rp ' + (n / 1e9).toFixed(2).replace('.', ',') + ' M';
+    if (a >= 1e6) return 'Rp ' + (n / 1e6).toFixed(1).replace('.', ',') + ' Jt';
+    return 'Rp ' + Math.round(n);
+  };
+
+  function cloneGrid(g) {
+    const out = {};
+    ALL_KEYS.forEach(k => {
+      out[k] = [0, 1, 2, 3, 4].map(w => {
+        const c = (g && g[k] && g[k][w]) || {};
+        return { b: Number(c.b) || 0, r: Number(c.r) || 0, l: Number(c.l) || 0, h: Number(c.h) || 0 };
+      });
+    });
+    return out;
+  }
+
+  function weekLabels() {
+    const ld = state.lastDay || 31;
+    const mName = monthLabel();
+    return [
+      { short: '1–2', full: `Proyeksi 1-2 ${mName}` },
+      { short: '3–9', full: `Proyeksi 3-9 ${mName}` },
+      { short: '10–16', full: `Proyeksi 10-16 ${mName}` },
+      { short: '17–23', full: `Proyeksi 17-23 ${mName}` },
+      { short: `24–${ld}`, full: `Proyeksi 24-${ld} ${mName}` }
+    ];
+  }
+
+  function monthLabel() {
+    const mk = state.monthKey || '2026-12';
+    const y = mk.slice(0, 4), m = Math.max(1, Math.min(12, Number(mk.slice(5, 7)) || 12));
+    return MONTHS_ID[m - 1] + ' ' + y;
+  }
+
+  function cellNet(c) {
+    return (Number(c.b) || 0) - (Number(c.r) || 0) - (Number(c.l) || 0) - (Number(c.h) || 0);
+  }
+
+  function calcTotals() {
+    const g = state.grid || cloneGrid(null);
+    const rowTot = {};
+    const groupWeek = {};
+    const groupTot = {};
+    const grandWeek = [0, 1, 2, 3, 4].map(() => ({ b: 0, r: 0, l: 0, h: 0, n: 0 }));
+    const grand = { b: 0, r: 0, l: 0, h: 0, n: 0 };
+
+    GROUPS.forEach(grp => {
+      groupWeek[grp.id] = [0, 1, 2, 3, 4].map(() => ({ b: 0, r: 0, l: 0, h: 0, n: 0 }));
+      groupTot[grp.id] = { b: 0, r: 0, l: 0, h: 0, n: 0 };
+      grp.rows.forEach(row => {
+        const rt = { b: 0, r: 0, l: 0, h: 0, n: 0 };
+        for (let w = 0; w < 5; w++) {
+          const c = g[row.key][w];
+          const n = cellNet(c);
+          rt.b += c.b; rt.r += c.r; rt.l += c.l; rt.h += c.h; rt.n += n;
+          groupWeek[grp.id][w].b += c.b; groupWeek[grp.id][w].r += c.r; groupWeek[grp.id][w].l += c.l; groupWeek[grp.id][w].h += c.h; groupWeek[grp.id][w].n += n;
+          grandWeek[w].b += c.b; grandWeek[w].r += c.r; grandWeek[w].l += c.l; grandWeek[w].h += c.h; grandWeek[w].n += n;
+        }
+        rowTot[row.key] = rt;
+        groupTot[grp.id].b += rt.b; groupTot[grp.id].r += rt.r; groupTot[grp.id].l += rt.l; groupTot[grp.id].h += rt.h; groupTot[grp.id].n += rt.n;
+        grand.b += rt.b; grand.r += rt.r; grand.l += rt.l; grand.h += rt.h; grand.n += rt.n;
+      });
+    });
+
+    return { rowTot, groupWeek, groupTot, grandWeek, grand };
+  }
+
+  function renderChart(totals) {
+    const canvas = document.getElementById('dakProyCanvas');
+    if (!canvas || typeof Chart === 'undefined') return;
+    if (state.chart) { try { state.chart.destroy(); } catch (e) {} state.chart = null; }
+
+    const dark = isDark();
+    const txtCol = dark ? '#cbd5e1' : '#334155';
+    const gridCol = dark ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.22)';
+    const wLbls = weekLabels().map(w => 'Tgl ' + w.short);
+    const bArr = totals.grandWeek.map(x => Math.round(x.b * 100) / 100);
+    const outArr = totals.grandWeek.map(x => Math.round((x.r + x.l + x.h) * 100) / 100);
+    const netArr = totals.grandWeek.map(x => Math.round(x.n * 100) / 100);
+
+    state.chart = new Chart(canvas.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: wLbls,
+        datasets: [
+          { type: 'bar', label: 'Booking (Jt)', data: bArr, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 26 },
+          { type: 'bar', label: 'Keluar: Run Off + Lunas + HB (Jt)', data: outArr, backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 26 },
+          { type: 'line', label: 'Net Growth (Jt)', data: netArr, borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2.5, tension: 0.3, pointRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { grid: { color: gridCol }, ticks: { color: txtCol, font: { size: 10, weight: '600' }, callback: v => fmtJt(v) + ' Jt' } },
+          x: { grid: { display: false }, ticks: { color: txtCol, font: { size: 10, weight: '700' } } }
+        },
+        plugins: {
+          legend: { position: 'bottom', labels: { color: txtCol, font: { size: 10, weight: '700' }, boxWidth: 10, usePointStyle: true } },
+          tooltip: { backgroundColor: 'rgba(15,23,42,0.94)', padding: 10, cornerRadius: 10 }
+        }
+      }
+    });
+  }
+
+  function updateKPIsAndChart() {
+    const t = calcTotals();
+    const g = t.grand;
+    const totalOut = g.r + g.l + g.h;
+    const curOs = Number(state.current.os) || 0;
+    const curNpl = Number(state.current.npl) || 0;
+    const projOs = Math.max(0, curOs + (g.n * 1e6));
+    const projNpl = Math.max(0, curNpl - (g.h * 1e6));
+    const curRatio = curOs > 0 ? (curNpl / curOs) * 100 : 0;
+    const projRatio = projOs > 0 ? (projNpl / projOs) * 100 : 0;
+
+    const set = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+    set('dakProyKpiBook', `Rp ${fmtJt(g.b)} <small>Jt</small>`);
+    set('dakProyKpiOut', `Rp ${fmtJt(totalOut)} <small>Jt</small>`);
+    set('dakProyKpiOutSub', `Run Off ${fmtJt(g.r)} · Lunas ${fmtJt(g.l)} · HB ${fmtJt(g.h)}`);
+    set('dakProyKpiNet', `${g.n >= 0 ? '+' : ''}Rp ${fmtJt(g.n)} <small>Jt</small>`);
+    const netEl = document.getElementById('dakProyKpiNet');
+    if (netEl) netEl.className = 'dak-pkpi-val ' + (g.n >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+    set('dakProyKpiProjOs', fmtShort(projOs));
+    set('dakProyKpiProjNpl', `Est. NPL ${curRatio.toFixed(2)}% → <b>${projRatio.toFixed(2)}%</b>`);
+
+    // Sync inline calculated cells (Net, Subtotals, Grand Total)
+    GROUPS.forEach(grp => {
+      grp.rows.forEach(row => {
+        for (let w = 0; w < 5; w++) {
+          const netVal = cellNet(state.grid[row.key][w]);
+          const el = document.getElementById(`pr_net_${row.key}_${w}`);
+          if (el) { el.textContent = fmtJt(netVal); el.className = 'dak-pr-net ' + (netVal < 0 ? 'is-neg' : (netVal > 0 ? 'is-pos' : '')); }
+        }
+        const rt = t.rowTot[row.key];
+        set(`pr_tot_${row.key}_b`, fmtJt(rt.b));
+        set(`pr_tot_${row.key}_r`, fmtJt(rt.r));
+        set(`pr_tot_${row.key}_l`, fmtJt(rt.l));
+        set(`pr_tot_${row.key}_h`, fmtJt(rt.h));
+        const tn = document.getElementById(`pr_tot_${row.key}_n`);
+        if (tn) { tn.textContent = fmtJt(rt.n); tn.className = 'dak-pr-net ' + (rt.n < 0 ? 'is-neg' : (rt.n > 0 ? 'is-pos' : '')); }
+      });
+      for (let w = 0; w < 5; w++) {
+        const gw = t.groupWeek[grp.id][w];
+        set(`pr_sub_${grp.id}_${w}_b`, fmtJt(gw.b));
+        set(`pr_sub_${grp.id}_${w}_r`, fmtJt(gw.r));
+        set(`pr_sub_${grp.id}_${w}_l`, fmtJt(gw.l));
+        set(`pr_sub_${grp.id}_${w}_h`, fmtJt(gw.h));
+        set(`pr_sub_${grp.id}_${w}_n`, fmtJt(gw.n));
+      }
+      const gt = t.groupTot[grp.id];
+      set(`pr_sub_${grp.id}_tot_b`, fmtJt(gt.b));
+      set(`pr_sub_${grp.id}_tot_r`, fmtJt(gt.r));
+      set(`pr_sub_${grp.id}_tot_l`, fmtJt(gt.l));
+      set(`pr_sub_${grp.id}_tot_h`, fmtJt(gt.h));
+      set(`pr_sub_${grp.id}_tot_n`, fmtJt(gt.n));
+    });
+
+    for (let w = 0; w < 5; w++) {
+      const gw = t.grandWeek[w];
+      set(`pr_gt_${w}_b`, fmtJt(gw.b));
+      set(`pr_gt_${w}_r`, fmtJt(gw.r));
+      set(`pr_gt_${w}_l`, fmtJt(gw.l));
+      set(`pr_gt_${w}_h`, fmtJt(gw.h));
+      set(`pr_gt_${w}_n`, fmtJt(gw.n));
+    }
+    set('pr_gt_tot_b', fmtJt(g.b));
+    set('pr_gt_tot_r', fmtJt(g.r));
+    set('pr_gt_tot_l', fmtJt(g.l));
+    set('pr_gt_tot_h', fmtJt(g.h));
+    set('pr_gt_tot_n', fmtJt(g.n));
+
+    renderChart(t);
+  }
+
+  function renderTableHTML() {
+    const wLbls = weekLabels();
+    const tab = state.activeTab;
+    const showAll = tab === 'all';
+    const showTotOnly = tab === 'tot';
+    const weeksToShow = showAll ? [0, 1, 2, 3, 4] : (showTotOnly ? [] : [Number(tab.slice(1))]);
+    const showTotalCol = showAll || showTotOnly;
+    const totals = calcTotals();
+
+    let th1 = `<th rowspan="2" class="dak-pr-stickycol">KREDIT <small>(dalam jutaan Rp)</small></th>`;
+    weeksToShow.forEach(w => { th1 += `<th colspan="5" class="dak-pr-whead">Tgl ${wLbls[w].short} ${monthLabel()}</th>`; });
+    if (showTotalCol) th1 += `<th colspan="5" class="dak-pr-whead is-tot">Total ${monthLabel()}</th>`;
+
+    let th2 = '';
+    const subCols = ['Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net'];
+    weeksToShow.forEach(() => { subCols.forEach(c => { th2 += `<th>${c}</th>`; }); });
+    if (showTotalCol) subCols.forEach(c => { th2 += `<th class="is-tot">${c}</th>`; });
+
+    let body = '';
+    GROUPS.forEach(grp => {
+      const colCount = 1 + (weeksToShow.length * 5) + (showTotalCol ? 5 : 0);
+      body += `<tr class="dak-pr-grprow"><td colspan="${colCount}">${grp.label}</td></tr>`;
+      grp.rows.forEach(row => {
+        const stSeg = (state.segStats && state.segStats[row.key]) || { os: 0, noa: 0 };
+        let tr = `<tr><td class="dak-pr-stickycol"><div class="dak-pr-segname">${row.label}</div><div class="dak-pr-seghint">${stSeg.noa.toLocaleString('id-ID')} rek · ${fmtShort(stSeg.os)}</div></td>`;
+        weeksToShow.forEach(w => {
+          const c = state.grid[row.key][w];
+          const n = cellNet(c);
+          ['b', 'r', 'l', 'h'].forEach(f => {
+            const val = c[f] ? c[f] : '';
+            tr += `<td class="dak-pr-inpcell"><input type="number" step="0.01" min="0" value="${val}" placeholder="0" oninput="window.dakProyeksiSuite.onEdit('${row.key}',${w},'${f}',this.value)" aria-label="${row.label} ${wLbls[w].short} ${f}"/></td>`;
+          });
+          tr += `<td id="pr_net_${row.key}_${w}" class="dak-pr-net ${n < 0 ? 'is-neg' : (n > 0 ? 'is-pos' : '')}">${fmtJt(n)}</td>`;
+        });
+        if (showTotalCol) {
+          const rt = totals.rowTot[row.key];
+          tr += `<td id="pr_tot_${row.key}_b" class="dak-pr-tot">${fmtJt(rt.b)}</td>
+                 <td id="pr_tot_${row.key}_r" class="dak-pr-tot">${fmtJt(rt.r)}</td>
+                 <td id="pr_tot_${row.key}_l" class="dak-pr-tot">${fmtJt(rt.l)}</td>
+                 <td id="pr_tot_${row.key}_h" class="dak-pr-tot">${fmtJt(rt.h)}</td>
+                 <td id="pr_tot_${row.key}_n" class="dak-pr-net ${rt.n < 0 ? 'is-neg' : (rt.n > 0 ? 'is-pos' : '')}">${fmtJt(rt.n)}</td>`;
+        }
+        tr += '</tr>';
+        body += tr;
+      });
+
+      // Sub Total Row
+      let subTr = `<tr class="dak-pr-subrow"><td class="dak-pr-stickycol">Sub Total ${grp.label}</td>`;
+      weeksToShow.forEach(w => {
+        const gw = totals.groupWeek[grp.id][w];
+        subTr += `<td id="pr_sub_${grp.id}_${w}_b">${fmtJt(gw.b)}</td><td id="pr_sub_${grp.id}_${w}_r">${fmtJt(gw.r)}</td><td id="pr_sub_${grp.id}_${w}_l">${fmtJt(gw.l)}</td><td id="pr_sub_${grp.id}_${w}_h">${fmtJt(gw.h)}</td><td id="pr_sub_${grp.id}_${w}_n">${fmtJt(gw.n)}</td>`;
+      });
+      if (showTotalCol) {
+        const gt = totals.groupTot[grp.id];
+        subTr += `<td id="pr_sub_${grp.id}_tot_b">${fmtJt(gt.b)}</td><td id="pr_sub_${grp.id}_tot_r">${fmtJt(gt.r)}</td><td id="pr_sub_${grp.id}_tot_l">${fmtJt(gt.l)}</td><td id="pr_sub_${grp.id}_tot_h">${fmtJt(gt.h)}</td><td id="pr_sub_${grp.id}_tot_n">${fmtJt(gt.n)}</td>`;
+      }
+      subTr += '</tr>';
+      body += subTr;
+    });
+
+    // Grand Total Row
+    let gtTr = `<tr class="dak-pr-gtrow"><td class="dak-pr-stickycol">GRAND TOTAL</td>`;
+    weeksToShow.forEach(w => {
+      const gw = totals.grandWeek[w];
+      gtTr += `<td id="pr_gt_${w}_b">${fmtJt(gw.b)}</td><td id="pr_gt_${w}_r">${fmtJt(gw.r)}</td><td id="pr_gt_${w}_l">${fmtJt(gw.l)}</td><td id="pr_gt_${w}_h">${fmtJt(gw.h)}</td><td id="pr_gt_${w}_n">${fmtJt(gw.n)}</td>`;
+    });
+    if (showTotalCol) {
+      const g = totals.grand;
+      gtTr += `<td id="pr_gt_tot_b">${fmtJt(g.b)}</td><td id="pr_gt_tot_r">${fmtJt(g.r)}</td><td id="pr_gt_tot_l">${fmtJt(g.l)}</td><td id="pr_gt_tot_h">${fmtJt(g.h)}</td><td id="pr_gt_tot_n">${fmtJt(g.n)}</td>`;
+    }
+    gtTr += '</tr>';
+    body += gtTr;
+
+    return `<table class="dak-pr-table"><thead><tr>${th1}</tr><tr>${th2}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  function renderFullView() {
+    const host = document.getElementById('view-proyeksi');
+    if (!host) return;
+    const wLbls = weekLabels();
+    const metaTxt = state.savedMeta
+      ? `Tersimpan: ${esc(state.savedMeta.updatedAt)} · ${esc(state.savedMeta.updatedBy)}`
+      : 'Belum tersimpan (menampilkan estimasi otomatis dari snapshot)';
+    const kprCnt = (state.segStats && state.segStats.kpr && state.segStats.kpr.noa) || 0;
+    const karCnt = (state.segStats && state.segStats.karyawan && state.segStats.karyawan.noa) || 0;
+
+    host.innerHTML = `
+      <div class="dak-pr-shell space-y-4">
+        <!-- Header Card -->
+        <div class="glass-card rounded-[1.35rem] p-4 border border-white/60 dark:border-slate-700/60 bg-white/90 dark:bg-slate-800/90 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shrink-0"><i class="fas fa-calendar-check text-lg"></i></div>
+              <div class="min-w-0">
+                <h2 class="font-black text-base md:text-lg text-slate-800 dark:text-white tracking-tight truncate">Proyeksi Pencairan &amp; Pelunasan Bulanan</h2>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                  <span><i class="fas fa-building text-blue-500"></i> ${esc(state.branch === 'ALL' ? 'Konsolidasi Semua Unit' : state.branch)}</span>
+                  <span>·</span>
+                  <span id="dakProyMeta">${metaTxt}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="month" id="dakProyMonth" value="${esc(state.monthKey)}" onchange="window.dakProyeksiSuite.changeMonth(this.value)" class="dak-ops-sel font-bold" aria-label="Pilih bulan proyeksi"/>
+              <button type="button" class="dak-pr-btn" onclick="window.dakProyeksiSuite.autoFillSnapshot()" title="Isi otomatis Run Off & Lunas Jatuh Tempo dari snapshot"><i class="fas fa-wand-magic-sparkles"></i> Auto-Isi Snapshot</button>
+              <button type="button" class="dak-pr-btn is-save" id="dakProySaveBtn" onclick="window.dakProyeksiSuite.save()"><i class="fas fa-floppy-disk"></i> Simpan</button>
+              <button type="button" class="dak-pr-btn is-excel" onclick="window.dakProyeksiSuite.exportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+              <button type="button" class="dak-pr-btn is-wa" onclick="window.dakProyeksiSuite.copyWA()"><i class="fab fa-whatsapp"></i> WA</button>
+            </div>
+          </div>
+          <div class="mt-2.5 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
+            <span><i class="fas fa-tag text-indigo-500"></i> Kredit Karyawan (<code>LYTITL = KONSUMTIF - EFEKTIF RATA2</code>): <b>${karCnt.toLocaleString('id-ID')} rek</b></span>
+            <span><i class="fas fa-house text-emerald-500"></i> KPR (<code>ECNAME = SEK.EKONOMI PERUMAHAN LAIN</code>): <b>${kprCnt.toLocaleString('id-ID')} rek</b></span>
+            <span><i class="fas fa-info-circle text-blue-500"></i> Seluruh angka input dalam <b>jutaan Rupiah (Jt)</b></span>
+          </div>
+        </div>
+
+        <!-- 4 Executive KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="glass-card rounded-2xl p-3.5 bg-white/90 dark:bg-slate-800/90 border border-emerald-200/70 dark:border-emerald-900/50">
+            <div class="text-[10px] font-black uppercase tracking-wider text-emerald-600">Total Booking</div>
+            <div class="dak-pkpi-val text-emerald-600 dark:text-emerald-400" id="dakProyKpiBook">Rp 0</div>
+            <div class="text-[10px] text-slate-400 font-semibold mt-0.5">Rencana pencairan baru</div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 bg-white/90 dark:bg-slate-800/90 border border-rose-200/70 dark:border-rose-900/50">
+            <div class="text-[10px] font-black uppercase tracking-wider text-rose-600">Total Keluar</div>
+            <div class="dak-pkpi-val text-rose-600 dark:text-rose-400" id="dakProyKpiOut">Rp 0</div>
+            <div class="text-[10px] text-slate-400 font-semibold mt-0.5 truncate" id="dakProyKpiOutSub">Run Off · Lunas · HB</div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 bg-white/90 dark:bg-slate-800/90 border border-blue-200/70 dark:border-blue-900/50">
+            <div class="text-[10px] font-black uppercase tracking-wider text-blue-600">Net Growth Proyeksi</div>
+            <div class="dak-pkpi-val text-blue-600 dark:text-blue-400" id="dakProyKpiNet">Rp 0</div>
+            <div class="text-[10px] text-slate-400 font-semibold mt-0.5">Booking − (Run Off + Lunas + HB)</div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 bg-white/90 dark:bg-slate-800/90 border border-indigo-200/70 dark:border-indigo-900/50">
+            <div class="text-[10px] font-black uppercase tracking-wider text-indigo-600">Proyeksi OS Akhir Bulan</div>
+            <div class="dak-pkpi-val text-slate-800 dark:text-white" id="dakProyKpiProjOs">Rp 0</div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5" id="dakProyKpiProjNpl">Est. NPL -</div>
+          </div>
+        </div>
+
+        <!-- Chart Proyeksi Mingguan -->
+        <div class="glass-card rounded-[1.25rem] p-3.5 md:p-4 bg-white/90 dark:bg-slate-800/90 border border-white/60 dark:border-slate-700/60 shadow-sm">
+          <div class="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-2">
+            <i class="fas fa-chart-column text-indigo-500"></i> Grafik Proyeksi Mingguan — ${monthLabel()}
+          </div>
+          <div class="relative w-full h-[210px]"><canvas id="dakProyCanvas"></canvas></div>
+        </div>
+
+        <!-- Matrix Editor Card -->
+        <div class="glass-card rounded-[1.25rem] overflow-hidden bg-white/95 dark:bg-slate-800/95 border border-white/60 dark:border-slate-700/60 shadow-sm">
+          <div class="dak-pr-tabs" role="tablist" aria-label="Pilih periode minggu proyeksi">
+            <button type="button" class="dak-pr-tab ${state.activeTab === 'all' ? 'is-on' : ''}" onclick="window.dakProyeksiSuite.setTab('all')"><i class="fas fa-table"></i> Semua Minggu</button>
+            ${wLbls.map((w, idx) => `<button type="button" class="dak-pr-tab ${state.activeTab === 'w' + idx ? 'is-on' : ''}" onclick="window.dakProyeksiSuite.setTab('w${idx}')">Tgl ${w.short}</button>`).join('')}
+            <button type="button" class="dak-pr-tab ${state.activeTab === 'tot' ? 'is-on' : ''}" onclick="window.dakProyeksiSuite.setTab('tot')"><i class="fas fa-sigma"></i> Total Bulan</button>
+          </div>
+          <div class="dak-pr-tablewrap custom-scrollbar" id="dakProyTableHost">
+            ${renderTableHTML()}
+          </div>
+        </div>
+      </div>
+    `;
+    updateKPIsAndChart();
+  }
+
+  window.dakProyeksiSuite = {
+    load(explicitMonth) {
+      const host = document.getElementById('view-proyeksi');
+      if (host && !state.grid) {
+        host.innerHTML = `<div class="p-12 text-center text-slate-400 font-bold text-xs"><i class="fas fa-spinner fa-spin text-2xl text-blue-500 mb-3 block"></i>Menyiapkan data proyeksi bulanan…</div>`;
+      }
+      const br = document.getElementById('selBranch')?.value || 'ALL';
+      const dt = document.getElementById('selDate')?.value || '';
+      const mKey = explicitMonth || state.monthKey || (dt && dt.length >= 7 ? dt.slice(0, 7) : '2026-12');
+      state.branch = br;
+      state.monthKey = mKey;
+
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || res.error) {
+            if (host) host.innerHTML = `<div class="p-8 text-center text-rose-500 font-bold text-xs">${esc((res && res.error) || 'Gagal memuat proyeksi.')}</div>`;
+            return;
+          }
+          state.monthKey = res.monthKey;
+          state.branch = res.branch;
+          state.lastDay = res.lastDay || 31;
+          state.current = res.current || { os: 0, npl: 0, noa: 0 };
+          state.segStats = res.segStats || {};
+          state.autoGrid = cloneGrid(res.autoGrid);
+          state.grid = cloneGrid(res.savedGrid || res.autoGrid);
+          state.savedMeta = res.savedMeta || null;
+          state.dirty = false;
+          renderFullView();
+        })
+        .withFailureHandler(err => {
+          if (host) host.innerHTML = `<div class="p-8 text-center text-rose-500 font-bold text-xs">Gagal memuat proyeksi: ${esc(err && err.message ? err.message : err)}</div>`;
+        })
+        .getMonthlyProjectionData(br, dt, mKey);
+    },
+
+    changeMonth(mKey) {
+      if (!mKey) return;
+      state.monthKey = mKey;
+      this.load(mKey);
+    },
+
+    setTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('#view-proyeksi .dak-pr-tab').forEach(b => b.classList.remove('is-on'));
+      const host = document.getElementById('dakProyTableHost');
+      if (host) host.innerHTML = renderTableHTML();
+      // Sync tab highlight
+      const order = ['all', 'w0', 'w1', 'w2', 'w3', 'w4', 'tot'];
+      const idx = order.indexOf(tab);
+      const btns = document.querySelectorAll('#view-proyeksi .dak-pr-tab');
+      if (idx >= 0 && btns[idx]) btns[idx].classList.add('is-on');
+    },
+
+    onEdit(segKey, weekIdx, field, rawVal) {
+      if (!state.grid || !state.grid[segKey]) return;
+      const num = Math.max(0, parseFloat(rawVal) || 0);
+      state.grid[segKey][weekIdx][field] = num;
+      state.dirty = true;
+      updateKPIsAndChart();
+    },
+
+    autoFillSnapshot() {
+      if (!state.autoGrid) return;
+      // Pertahankan Booking & Hapus Buku yang sudah diketik, isi ulang Run Off & Lunas dari Snapshot
+      ALL_KEYS.forEach(k => {
+        for (let w = 0; w < 5; w++) {
+          state.grid[k][w].r = state.autoGrid[k][w].r;
+          state.grid[k][w].l = state.autoGrid[k][w].l;
+        }
+      });
+      state.dirty = true;
+      const host = document.getElementById('dakProyTableHost');
+      if (host) host.innerHTML = renderTableHTML();
+      updateKPIsAndChart();
+      if (window.showToast) window.showToast('Run Off & Lunas (Jatuh Tempo) diisi otomatis dari snapshot aktif.', 'success');
+    },
+
+    save() {
+      const btn = document.getElementById('dakProySaveBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan…'; }
+      const payload = cloneGrid(state.grid);
+      payload._updatedBy = (window.DAK_AUTH && window.DAK_AUTH.user && (window.DAK_AUTH.user.name || window.DAK_AUTH.user.username)) || 'User';
+      google.script.run
+        .withSuccessHandler(res => {
+          if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Simpan'; }
+          state.dirty = false;
+          state.savedMeta = { updatedAt: res.updatedAt, updatedBy: payload._updatedBy };
+          const metaEl = document.getElementById('dakProyMeta');
+          if (metaEl) metaEl.textContent = `Tersimpan: ${res.updatedAt} · ${payload._updatedBy}`;
+          if (window.showToast) window.showToast('Proyeksi ' + monthLabel() + ' berhasil disimpan ke Google Sheets.', 'success');
+        })
+        .withFailureHandler(err => {
+          if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Simpan'; }
+          if (window.showToast) window.showToast('Gagal menyimpan: ' + (err && err.message ? err.message : err), 'error');
+        })
+        .saveMonthlyProjectionData(state.branch, state.monthKey, payload);
+    },
+
+    exportExcel() {
+      if (typeof XLSX === 'undefined') {
+        if (window.showToast) window.showToast('Library Excel belum termuat.', 'error');
+        return;
+      }
+      const mName = monthLabel();
+      const wLbls = weekLabels();
+      const t = calcTotals();
+      const aoa = [
+        ['Proyeksi Pencairan dan Pelunasan'],
+        ['PT BPD Kaltim Kaltara'],
+        ['Unit Kerja: ' + (state.branch === 'ALL' ? 'Konsolidasi Semua Unit' : state.branch)],
+        [mName],
+        [],
+        ['(dalam jutaan Rp)'],
+        ['KREDIT', wLbls[0].full, '', '', '', '', wLbls[1].full, '', '', '', '', wLbls[2].full, '', '', '', '', wLbls[3].full, '', '', '', '', wLbls[4].full, '', '', '', '', 'Total ' + mName, '', '', '', ''],
+        ['', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net']
+      ];
+
+      GROUPS.forEach(grp => {
+        aoa.push([grp.label]);
+        grp.rows.forEach(row => {
+          const line = ['     ' + row.label];
+          for (let w = 0; w < 5; w++) {
+            const c = state.grid[row.key][w];
+            line.push(c.b, c.r, c.l, c.h, Math.round(cellNet(c) * 100) / 100);
+          }
+          const rt = t.rowTot[row.key];
+          line.push(Math.round(rt.b * 100) / 100, Math.round(rt.r * 100) / 100, Math.round(rt.l * 100) / 100, Math.round(rt.h * 100) / 100, Math.round(rt.n * 100) / 100);
+          aoa.push(line);
+        });
+        const subLine = ['Sub Total'];
+        for (let w = 0; w < 5; w++) {
+          const gw = t.groupWeek[grp.id][w];
+          subLine.push(Math.round(gw.b * 100) / 100, Math.round(gw.r * 100) / 100, Math.round(gw.l * 100) / 100, Math.round(gw.h * 100) / 100, Math.round(gw.n * 100) / 100);
+        }
+        const gt = t.groupTot[grp.id];
+        subLine.push(Math.round(gt.b * 100) / 100, Math.round(gt.r * 100) / 100, Math.round(gt.l * 100) / 100, Math.round(gt.h * 100) / 100, Math.round(gt.n * 100) / 100);
+        aoa.push(subLine);
+      });
+
+      const gtLine = ['GRAND TOTAL'];
+      for (let w = 0; w < 5; w++) {
+        const gw = t.grandWeek[w];
+        gtLine.push(Math.round(gw.b * 100) / 100, Math.round(gw.r * 100) / 100, Math.round(gw.l * 100) / 100, Math.round(gw.h * 100) / 100, Math.round(gw.n * 100) / 100);
+      }
+      const g = t.grand;
+      gtLine.push(Math.round(g.b * 100) / 100, Math.round(g.r * 100) / 100, Math.round(g.l * 100) / 100, Math.round(g.h * 100) / 100, Math.round(g.n * 100) / 100);
+      aoa.push(gtLine);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [
+        { s: { r: 6, c: 0 }, e: { r: 7, c: 0 } },
+        { s: { r: 6, c: 1 }, e: { r: 6, c: 5 } },
+        { s: { r: 6, c: 6 }, e: { r: 6, c: 10 } },
+        { s: { r: 6, c: 11 }, e: { r: 6, c: 15 } },
+        { s: { r: 6, c: 16 }, e: { r: 6, c: 20 } },
+        { s: { r: 6, c: 21 }, e: { r: 6, c: 25 } },
+        { s: { r: 6, c: 26 }, e: { r: 6, c: 30 } }
+      ];
+      ws['!cols'] = [{ wch: 30 }].concat(Array(30).fill({ wch: 11 }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, ('Proyeksi ' + mName).slice(0, 31));
+      XLSX.writeFile(wb, `PROYEKSI_${mName.toUpperCase().replace(/\s+/g, '_')}.xlsx`);
+      if (window.showToast) window.showToast('File Excel proyeksi berhasil diunduh.', 'success');
+    },
+
+    copyWA() {
+      const t = calcTotals();
+      const g = t.grand;
+      const curOs = Number(state.current.os) || 0;
+      const projOs = Math.max(0, curOs + g.n * 1e6);
+      const lines = [
+        `*PROYEKSI PENCAIRAN & PELUNASAN — ${monthLabel().toUpperCase()}*`,
+        `Unit: ${state.branch === 'ALL' ? 'Konsolidasi Semua Unit' : state.branch}`,
+        `(dalam jutaan Rp)`,
+        ``,
+        `• Booking: *Rp ${fmtJt(g.b)} Jt*`,
+        `• Run Off: Rp ${fmtJt(g.r)} Jt`,
+        `• Lunas: Rp ${fmtJt(g.l)} Jt`,
+        `• Hapus Buku: Rp ${fmtJt(g.h)} Jt`,
+        `• *Net Growth: ${g.n >= 0 ? '+' : ''}Rp ${fmtJt(g.n)} Jt*`,
+        `• Proyeksi OS Akhir Bulan: *${fmtShort(projOs)}*`,
+        ``,
+        `*Rincian Net per Kelompok:*`,
+        ...GROUPS.map(grp => `  - ${grp.label}: ${t.groupTot[grp.id].n >= 0 ? '+' : ''}Rp ${fmtJt(t.groupTot[grp.id].n)} Jt`)
+      ];
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines.join('\n')).then(() => {
+          if (window.showToast) window.showToast('Ringkasan proyeksi disalin untuk WhatsApp!', 'success');
         });
       }
     }
