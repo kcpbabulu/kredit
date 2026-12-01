@@ -4521,3 +4521,154 @@ html.dark .dak-seg-conflict {
   white-space: nowrap;
 }
 .dak-seg-promotebtn:hover { background: #b45309; }
+
+/* =====================================================================
+   v1620 — Hierarchical Tree Segmentation (Dashboard Tree, Mini-Tree & Proyeksi Rollup)
+   ===================================================================== */
+.dak-tree-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dak-tree-node {
+  border-radius: 12px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: rgba(248, 250, 252, 0.75);
+  overflow: hidden;
+}
+.dak-tree-node.is-d1, .dak-tree-node.is-d2, .dak-tree-node.is-d3 {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+}
+html.dark .dak-tree-node { background: rgba(15, 23, 42, 0.55); border-color: #334155; }
+html.dark .dak-tree-node.is-d1, html.dark .dak-tree-node.is-d2 { background: rgba(30, 41, 59, 0.7); }
+
+.dak-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 6px;
+}
+.dak-tree-node.is-d0 > .dak-tree-row {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.1), rgba(37, 99, 235, 0.04));
+}
+html.dark .dak-tree-node.is-d0 > .dak-tree-row {
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.22), rgba(37, 99, 235, 0.08));
+}
+.dak-tree-tog {
+  width: 26px;
+  height: 26px;
+  min-height: 26px !important;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 11px;
+  cursor: pointer;
+  flex: none;
+}
+.dak-tree-tog:hover { background: rgba(148, 163, 184, 0.2); color: #0f172a; }
+html.dark .dak-tree-tog { color: #94a3b8; }
+
+.dak-tree-main, .dak-tree-leaf {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.dak-tree-title {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #1e293b;
+  letter-spacing: 0.02em;
+}
+html.dark .dak-tree-title { color: #f8fafc; }
+
+.dak-tree-children {
+  padding: 6px 8px 8px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-top: 1px dashed rgba(203, 213, 225, 0.7);
+}
+html.dark .dak-tree-children { border-color: rgba(51, 65, 85, 0.8); }
+
+.dak-tree-leaf {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-left: 3.5px solid var(--seg-col, #2563eb);
+  background: #ffffff;
+  transition: transform .12s ease, border-color .15s ease;
+}
+.dak-tree-leaf:hover { transform: translateX(2px); border-color: var(--seg-col, #2563eb); }
+html.dark .dak-tree-leaf { background: #0f172a; border-color: #334155; }
+
+.dak-tree-leafname {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dak-tree-leafname b { font-size: 11px; font-weight: 800; color: #1e293b; }
+html.dark .dak-tree-leafname b { color: #f1f5f9; }
+
+.dak-tree-metrics {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.dak-tree-noa { color: #64748b; font-weight: 700; }
+.dak-tree-share { color: #6366f1; font-weight: 800; background: rgba(99, 102, 241, 0.1); padding: 1px 6px; border-radius: 999px; font-size: 9.5px; }
+.dak-tree-os { font-family: ui-monospace, monospace; font-weight: 900; color: #0f172a; }
+.dak-tree-npl { font-weight: 800; color: #475569; }
+.dak-tree-npl.is-high { color: #dc2626; }
+html.dark .dak-tree-noa { color: #94a3b8; }
+html.dark .dak-tree-share { color: #a5b4fc; background: rgba(99, 102, 241, 0.22); }
+html.dark .dak-tree-os { color: #ffffff; }
+html.dark .dak-tree-npl { color: #cbd5e1; }
+html.dark .dak-tree-npl.is-high { color: #fca5a5; }
+
+/* Mini-Tree Preview inside Segmentation Manager Modal */
+.dak-mtree-grp { display: flex; flex-direction: column; gap: 3px; margin-bottom: 4px; }
+.dak-mtree-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 8px; border-radius: 7px; font-size: 10px;
+  background: rgba(99, 102, 241, 0.12); color: #3730a3;
+}
+.dak-mtree-head.is-d1 { background: rgba(37, 99, 235, 0.08); color: #1e40af; }
+.dak-mtree-head.is-d2 { background: rgba(148, 163, 184, 0.14); color: #334155; }
+html.dark .dak-mtree-head { background: rgba(99, 102, 241, 0.25); color: #c7d2fe; }
+html.dark .dak-mtree-head.is-d1 { background: rgba(37, 99, 235, 0.2); color: #93c5fd; }
+html.dark .dak-mtree-head.is-d2 { background: rgba(51, 65, 85, 0.6); color: #cbd5e1; }
+.dak-mtree-head span { font-size: 9.5px; font-weight: 800; white-space: nowrap; }
+.dak-mtree-leaf {
+  display: flex; align-items: center; gap: 6px; padding: 5px 8px; min-height: 28px !important;
+  border-radius: 7px; border: 1px solid transparent; background: #ffffff;
+  font-size: 10.5px; font-weight: 700; color: #1e293b; cursor: pointer;
+}
+.dak-mtree-leaf.is-on { border-color: #2563eb; background: rgba(37, 99, 235, 0.08); }
+.dak-mtree-leaf small { font-size: 9.5px; color: #64748b; white-space: nowrap; }
+html.dark .dak-mtree-leaf { background: #1e293b; color: #f1f5f9; }
+html.dark .dak-mtree-leaf.is-on { background: rgba(37, 99, 235, 0.22); border-color: #60a5fa; }
+
+/* Proyeksi Bulanan multi-level hierarchy styling */
+.dak-pr-grprow.is-lvl1 td { background: rgba(37, 99, 235, 0.07); color: #1e40af; font-size: 10px; }
+.dak-pr-grprow.is-lvl2 td { background: rgba(148, 163, 184, 0.1); color: #475569; font-size: 9.5px; }
+html.dark .dak-pr-grprow.is-lvl1 td { background: rgba(37, 99, 235, 0.18); color: #93c5fd; }
+html.dark .dak-pr-grprow.is-lvl2 td { background: rgba(51, 65, 85, 0.5); color: #cbd5e1; }
+.dak-pr-subrow.is-lvl0 td { background: #e0e7ff; color: #1e3a8a; font-weight: 900; }
+.dak-pr-subrow.is-lvl0 td.dak-pr-stickycol { background: #e0e7ff; color: #1e3a8a; }
+html.dark .dak-pr-subrow.is-lvl0 td, html.dark .dak-pr-subrow.is-lvl0 td.dak-pr-stickycol { background: rgba(79, 70, 229, 0.28); color: #e0e7ff; }

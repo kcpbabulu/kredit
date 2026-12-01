@@ -3629,9 +3629,15 @@ function renderKreditPage() {
                     <div class="text-[10px] md:text-xs font-black mb-2 flex items-center gap-2 text-slate-700 dark:text-slate-200 uppercase tracking-wider shrink-0">
                         <div class="w-7 h-7 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-600 flex items-center justify-center text-sm shrink-0"><i class="fas fa-chart-pie"></i></div>
                         <span class="truncate">Komposisi Kredit</span>
-                        <div class="dak-npl-mettoggle ml-auto" id="dakKrMetToggle">
-                            <button type="button" class="is-on" data-kr-met="os" onclick="window.dakMasterKredit && window.dakMasterKredit.setMetric('os')">Rp</button>
-                            <button type="button" data-kr-met="noa" onclick="window.dakMasterKredit && window.dakMasterKredit.setMetric('noa')">NOA</button>
+                        <div class="flex items-center gap-1.5 ml-auto">
+                            <div class="dak-npl-mettoggle" id="dakKrLvlToggle">
+                                <button type="button" class="is-on" data-kr-lvl="leaf" onclick="window.dakMasterKredit && window.dakMasterKredit.setCompLevel('leaf')">Detail</button>
+                                <button type="button" data-kr-lvl="root" onclick="window.dakMasterKredit && window.dakMasterKredit.setCompLevel('root')">Induk</button>
+                            </div>
+                            <div class="dak-npl-mettoggle" id="dakKrMetToggle">
+                                <button type="button" class="is-on" data-kr-met="os" onclick="window.dakMasterKredit && window.dakMasterKredit.setMetric('os')">Rp</button>
+                                <button type="button" data-kr-met="noa" onclick="window.dakMasterKredit && window.dakMasterKredit.setMetric('noa')">NOA</button>
+                            </div>
                         </div>
                     </div>
                     <div class="dak-kr-vizsplit flex-1 min-h-0">
@@ -10522,7 +10528,7 @@ window.dakOpenSettingsCenter = function(){
  wrap.innerHTML=`<section class="dak-settings-shell" role="dialog" aria-modal="true" aria-labelledby="dak-settings-title">
    <header>
      <div>
-       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1619</span>
+       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1620</span>
        <h2 id="dak-settings-title">Pengaturan Aplikasi</h2>
        <p>Pusat kendali Administrator untuk akses pengguna, automasi Telegram, upload data, dan utilitas sistem.</p>
      </div>
@@ -10563,7 +10569,7 @@ window.dakOpenSettingsCenter = function(){
    <div id="dak-settings-syspanel" class="dak-settings-syspanel" hidden>
      <div class="dak-sys-meta">
        <span><i class="fas fa-user-shield"></i> Sesi: <b>${String(userLabel).replace(/</g,'&lt;')}</b></span>
-       <span><i class="fas fa-code-branch"></i> Versi: <b>v1619</b></span>
+       <span><i class="fas fa-code-branch"></i> Versi: <b>v1620</b></span>
        <span id="dak-sys-net"><i class="fas fa-wifi"></i> Status: <b>${onlineTxt}</b></span>
        <span id="dak-sys-ping"><i class="fas fa-bolt"></i> Server: <b>Belum diuji</b></span>
      </div>
@@ -13338,6 +13344,7 @@ document.addEventListener('click',function(){});
   let curComp = '';
   let curSector = '';
   let chartMetric = 'os'; // 'os' | 'noa'
+  let compLevel = 'leaf'; // 'leaf' | 'root'
   let exclLain = false;
   let limit = 50;
   let lastFiltered = [];
@@ -13361,7 +13368,12 @@ document.addEventListener('click',function(){});
   function getCompLabel(r) {
     if (window.dakSegEngine && typeof window.dakSegEngine.classify === 'function') {
       const m = window.dakSegEngine.classify(r);
-      if (m && m.name && m.id !== 'lainnya') return m.name;
+      if (m && m.id !== 'lainnya') {
+        if (compLevel === 'root') {
+          return String(m.group || 'LAINNYA').split('>')[0].trim() || 'LAINNYA';
+        }
+        if (m.name) return m.name;
+      }
     }
     if (r.seg && r.seg !== 'Lainnya') return String(r.seg).trim();
     if (r.gol || r.type || r.jenis) return String(r.gol || r.type || r.jenis).trim();
@@ -13601,6 +13613,13 @@ document.addEventListener('click',function(){});
       chartMetric = m === 'noa' ? 'noa' : 'os';
       document.querySelectorAll('#dakKrMetToggle button').forEach(b => b.classList.toggle('is-on', b.dataset.krMet === chartMetric));
       renderLiveCharts(lastFiltered);
+    },
+
+    setCompLevel(lvl) {
+      compLevel = lvl === 'root' ? 'root' : 'leaf';
+      curComp = '';
+      document.querySelectorAll('#dakKrLvlToggle button').forEach(b => b.classList.toggle('is-on', b.dataset.krLvl === compLevel));
+      this.apply();
     },
 
     toggleExclLain() {
@@ -14020,59 +14039,17 @@ document.addEventListener('click',function(){});
 
 
 // =========================================================================
-// DAKOPEN v1616 — PROYEKSI PENCAIRAN & PELUNASAN BULANAN (INTERACTIVE SUITE)
+// DAKOPEN v1620 — PROYEKSI PENCAIRAN & PELUNASAN BULANAN (HIERARCHICAL TREE ROLLUP)
 // =========================================================================
 (function () {
   if (window.dakProyeksiSuite) return;
 
   const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  let GROUPS = [
-    {
-      id: 'konsumtif', label: 'KONSUMTIF',
-      rows: [
-        { key: 'karyawan', label: 'Kredit Karyawan', hint: 'LYTITL = KONSUMTIF - EFEKTIF RATA2' },
-        { key: 'kpr', label: 'KPR', hint: 'ECNAME = SEK.EKONOMI PERUMAHAN LAIN' },
-        { key: 'multiguna', label: 'Multiguna (Non KPR)', hint: 'Konsumtif lainnya' }
-      ]
-    },
-    {
-      id: 'mikro', label: 'MIKRO',
-      rows: [
-        { key: 'kur_mikro', label: 'KUR Mikro', hint: 'Aturan KUR Mikro' },
-        { key: 'kur_kecil', label: 'KUR Kecil', hint: 'Aturan KUR Kecil' },
-        { key: 'mikro_nonkur', label: 'Mikro Non KUR', hint: 'Produktif Mikro Non KUR' }
-      ]
-    },
-    {
-      id: 'kecil', label: 'KECIL (Exc. KUR)',
-      rows: [
-        { key: 'kecil_kmk', label: 'Kecil Modal Kerja', hint: 'Aturan KMK' },
-        { key: 'kecil_inv', label: 'Kecil Investasi', hint: 'Aturan KI / Investasi' }
-      ]
-    }
-  ];
-  let ALL_KEYS = GROUPS.flatMap(g => g.rows.map(r => r.key));
 
-  function syncDynamicGroups(segs) {
-    if (!Array.isArray(segs) || !segs.length) return;
-    const grpOrder = [];
-    const byGrp = {};
-    segs.forEach(sg => {
-      if (!sg || sg.inProyeksi === false) return;
-      const gName = String(sg.group || 'LAINNYA').toUpperCase().trim();
-      const gId = gName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'lainnya';
-      if (!byGrp[gId]) {
-        byGrp[gId] = { id: gId, label: gName, rows: [] };
-        grpOrder.push(gId);
-      }
-      const hint = (sg.rules || []).slice(0, 2).map(rl => `${rl.field} ${rl.op} ${rl.val}`).join(' · ') || 'Segmen kustom';
-      byGrp[gId].rows.push({ key: sg.id, label: sg.name, hint });
-    });
-    if (grpOrder.length) {
-      GROUPS = grpOrder.map(id => byGrp[id]);
-      ALL_KEYS = GROUPS.flatMap(g => g.rows.map(r => r.key));
-    }
-  }
+  let SEGMENTS = [];
+  let TREE = [];
+  let FLAT_NODES = []; // ordered list of branch nodes for live subtotal DOM updates
+  let ALL_KEYS = [];
 
   let state = {
     monthKey: '',
@@ -14083,7 +14060,7 @@ document.addEventListener('click',function(){});
     autoGrid: null,
     grid: null,
     savedMeta: null,
-    activeTab: window.innerWidth < 1024 ? 'w0' : 'all', // 'all' | 'w0'..'w4' | 'tot'
+    activeTab: window.innerWidth < 1024 ? 'w0' : 'all',
     dirty: false,
     chart: null
   };
@@ -14094,7 +14071,6 @@ document.addEventListener('click',function(){});
     const n = Number(v) || 0;
     return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100);
   };
-  const fmtRp = v => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(v) || 0));
   const fmtShort = v => {
     const n = Number(v) || 0, a = Math.abs(n);
     if (a >= 1e12) return 'Rp ' + (n / 1e12).toFixed(2).replace('.', ',') + ' T';
@@ -14102,6 +14078,62 @@ document.addEventListener('click',function(){});
     if (a >= 1e6) return 'Rp ' + (n / 1e6).toFixed(1).replace('.', ',') + ' Jt';
     return 'Rp ' + Math.round(n);
   };
+  const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'grp';
+
+  function buildHierarchyFromSegments(segs) {
+    const list = (Array.isArray(segs) && segs.length ? segs : (window.dakSegEngine ? window.dakSegEngine.getSegments() : []))
+      .filter(s => s && s.inProyeksi !== false);
+    SEGMENTS = list;
+    ALL_KEYS = list.map(s => s.id);
+
+    const rootMap = {};
+    const roots = [];
+    const nodeSeq = [];
+
+    function getOrMakeNode(parentArr, parentMap, label, depth, pathPrefix) {
+      const path = pathPrefix ? (pathPrefix + ' > ' + label) : label;
+      if (!parentMap[label]) {
+        const node = {
+          id: 'nd_' + slug(path) + '_' + nodeSeq.length,
+          label,
+          path,
+          depth,
+          children: [],
+          childMap: {},
+          leaves: [],
+          leafKeys: []
+        };
+        parentMap[label] = node;
+        parentArr.push(node);
+        nodeSeq.push(node);
+      }
+      return parentMap[label];
+    }
+
+    list.forEach(sg => {
+      const parts = String(sg.group || 'LAINNYA').split('>').map(p => p.trim().toUpperCase()).filter(Boolean);
+      const pathParts = parts.length ? parts : ['LAINNYA'];
+      let curArr = roots, curMap = rootMap, curNode = null, prefix = '';
+      pathParts.forEach((part, idx) => {
+        curNode = getOrMakeNode(curArr, curMap, part, idx, prefix);
+        curNode.leafKeys.push(sg.id);
+        prefix = curNode.path;
+        curArr = curNode.children;
+        curMap = curNode.childMap;
+      });
+      if (curNode) {
+        curNode.leaves.push({
+          key: sg.id,
+          label: sg.name,
+          color: sg.color || '#2563eb',
+          depth: pathParts.length
+        });
+      }
+    });
+
+    TREE = roots;
+    FLAT_NODES = nodeSeq;
+  }
 
   function cloneGrid(g) {
     const out = {};
@@ -14112,6 +14144,12 @@ document.addEventListener('click',function(){});
       });
     });
     return out;
+  }
+
+  function monthLabel() {
+    const mk = state.monthKey || '2026-12';
+    const y = mk.slice(0, 4), m = Math.max(1, Math.min(12, Number(mk.slice(5, 7)) || 12));
+    return MONTHS_ID[m - 1] + ' ' + y;
   }
 
   function weekLabels() {
@@ -14126,43 +14164,47 @@ document.addEventListener('click',function(){});
     ];
   }
 
-  function monthLabel() {
-    const mk = state.monthKey || '2026-12';
-    const y = mk.slice(0, 4), m = Math.max(1, Math.min(12, Number(mk.slice(5, 7)) || 12));
-    return MONTHS_ID[m - 1] + ' ' + y;
-  }
-
   function cellNet(c) {
     return (Number(c.b) || 0) - (Number(c.r) || 0) - (Number(c.l) || 0) - (Number(c.h) || 0);
   }
 
+  function emptyBucket() { return { b: 0, r: 0, l: 0, h: 0, n: 0 }; }
+
   function calcTotals() {
     const g = state.grid || cloneGrid(null);
     const rowTot = {};
-    const groupWeek = {};
-    const groupTot = {};
-    const grandWeek = [0, 1, 2, 3, 4].map(() => ({ b: 0, r: 0, l: 0, h: 0, n: 0 }));
-    const grand = { b: 0, r: 0, l: 0, h: 0, n: 0 };
+    const nodeWeek = {};
+    const nodeTot = {};
+    const grandWeek = [0, 1, 2, 3, 4].map(emptyBucket);
+    const grand = emptyBucket();
 
-    GROUPS.forEach(grp => {
-      groupWeek[grp.id] = [0, 1, 2, 3, 4].map(() => ({ b: 0, r: 0, l: 0, h: 0, n: 0 }));
-      groupTot[grp.id] = { b: 0, r: 0, l: 0, h: 0, n: 0 };
-      grp.rows.forEach(row => {
-        const rt = { b: 0, r: 0, l: 0, h: 0, n: 0 };
+    ALL_KEYS.forEach(key => {
+      const rt = emptyBucket();
+      for (let w = 0; w < 5; w++) {
+        const c = (g[key] && g[key][w]) || { b: 0, r: 0, l: 0, h: 0 };
+        const n = cellNet(c);
+        rt.b += c.b; rt.r += c.r; rt.l += c.l; rt.h += c.h; rt.n += n;
+        grandWeek[w].b += c.b; grandWeek[w].r += c.r; grandWeek[w].l += c.l; grandWeek[w].h += c.h; grandWeek[w].n += n;
+      }
+      rowTot[key] = rt;
+      grand.b += rt.b; grand.r += rt.r; grand.l += rt.l; grand.h += rt.h; grand.n += rt.n;
+    });
+
+    FLAT_NODES.forEach(node => {
+      nodeWeek[node.id] = [0, 1, 2, 3, 4].map(emptyBucket);
+      nodeTot[node.id] = emptyBucket();
+      node.leafKeys.forEach(key => {
         for (let w = 0; w < 5; w++) {
-          const c = g[row.key][w];
+          const c = (g[key] && g[key][w]) || { b: 0, r: 0, l: 0, h: 0 };
           const n = cellNet(c);
-          rt.b += c.b; rt.r += c.r; rt.l += c.l; rt.h += c.h; rt.n += n;
-          groupWeek[grp.id][w].b += c.b; groupWeek[grp.id][w].r += c.r; groupWeek[grp.id][w].l += c.l; groupWeek[grp.id][w].h += c.h; groupWeek[grp.id][w].n += n;
-          grandWeek[w].b += c.b; grandWeek[w].r += c.r; grandWeek[w].l += c.l; grandWeek[w].h += c.h; grandWeek[w].n += n;
+          nodeWeek[node.id][w].b += c.b; nodeWeek[node.id][w].r += c.r; nodeWeek[node.id][w].l += c.l; nodeWeek[node.id][w].h += c.h; nodeWeek[node.id][w].n += n;
         }
-        rowTot[row.key] = rt;
-        groupTot[grp.id].b += rt.b; groupTot[grp.id].r += rt.r; groupTot[grp.id].l += rt.l; groupTot[grp.id].h += rt.h; groupTot[grp.id].n += rt.n;
-        grand.b += rt.b; grand.r += rt.r; grand.l += rt.l; grand.h += rt.h; grand.n += rt.n;
+        const rt = rowTot[key] || emptyBucket();
+        nodeTot[node.id].b += rt.b; nodeTot[node.id].r += rt.r; nodeTot[node.id].l += rt.l; nodeTot[node.id].h += rt.h; nodeTot[node.id].n += rt.n;
       });
     });
 
-    return { rowTot, groupWeek, groupTot, grandWeek, grand };
+    return { rowTot, nodeWeek, nodeTot, grandWeek, grand };
   }
 
   function renderChart(totals) {
@@ -14174,18 +14216,15 @@ document.addEventListener('click',function(){});
     const txtCol = dark ? '#cbd5e1' : '#334155';
     const gridCol = dark ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.22)';
     const wLbls = weekLabels().map(w => 'Tgl ' + w.short);
-    const bArr = totals.grandWeek.map(x => Math.round(x.b * 100) / 100);
-    const outArr = totals.grandWeek.map(x => Math.round((x.r + x.l + x.h) * 100) / 100);
-    const netArr = totals.grandWeek.map(x => Math.round(x.n * 100) / 100);
 
     state.chart = new Chart(canvas.getContext('2d'), {
       type: 'bar',
       data: {
         labels: wLbls,
         datasets: [
-          { type: 'bar', label: 'Booking (Jt)', data: bArr, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 26 },
-          { type: 'bar', label: 'Keluar: Run Off + Lunas + HB (Jt)', data: outArr, backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 26 },
-          { type: 'line', label: 'Net Growth (Jt)', data: netArr, borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2.5, tension: 0.3, pointRadius: 4 }
+          { type: 'bar', label: 'Booking (Jt)', data: totals.grandWeek.map(x => Math.round(x.b * 100) / 100), backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 26 },
+          { type: 'bar', label: 'Keluar: Run Off + Lunas + HB (Jt)', data: totals.grandWeek.map(x => Math.round((x.r + x.l + x.h) * 100) / 100), backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 26 },
+          { type: 'line', label: 'Net Growth (Jt)', data: totals.grandWeek.map(x => Math.round(x.n * 100) / 100), borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2.5, tension: 0.3, pointRadius: 4 }
         ]
       },
       options: {
@@ -14224,51 +14263,32 @@ document.addEventListener('click',function(){});
     set('dakProyKpiProjOs', fmtShort(projOs));
     set('dakProyKpiProjNpl', `Est. NPL ${curRatio.toFixed(2)}% → <b>${projRatio.toFixed(2)}%</b>`);
 
-    // Sync inline calculated cells (Net, Subtotals, Grand Total)
-    GROUPS.forEach(grp => {
-      grp.rows.forEach(row => {
-        for (let w = 0; w < 5; w++) {
-          const netVal = cellNet(state.grid[row.key][w]);
-          const el = document.getElementById(`pr_net_${row.key}_${w}`);
-          if (el) { el.textContent = fmtJt(netVal); el.className = 'dak-pr-net ' + (netVal < 0 ? 'is-neg' : (netVal > 0 ? 'is-pos' : '')); }
-        }
-        const rt = t.rowTot[row.key];
-        set(`pr_tot_${row.key}_b`, fmtJt(rt.b));
-        set(`pr_tot_${row.key}_r`, fmtJt(rt.r));
-        set(`pr_tot_${row.key}_l`, fmtJt(rt.l));
-        set(`pr_tot_${row.key}_h`, fmtJt(rt.h));
-        const tn = document.getElementById(`pr_tot_${row.key}_n`);
-        if (tn) { tn.textContent = fmtJt(rt.n); tn.className = 'dak-pr-net ' + (rt.n < 0 ? 'is-neg' : (rt.n > 0 ? 'is-pos' : '')); }
-      });
+    ALL_KEYS.forEach(key => {
       for (let w = 0; w < 5; w++) {
-        const gw = t.groupWeek[grp.id][w];
-        set(`pr_sub_${grp.id}_${w}_b`, fmtJt(gw.b));
-        set(`pr_sub_${grp.id}_${w}_r`, fmtJt(gw.r));
-        set(`pr_sub_${grp.id}_${w}_l`, fmtJt(gw.l));
-        set(`pr_sub_${grp.id}_${w}_h`, fmtJt(gw.h));
-        set(`pr_sub_${grp.id}_${w}_n`, fmtJt(gw.n));
+        const netVal = cellNet((state.grid[key] && state.grid[key][w]) || {});
+        const el = document.getElementById(`pr_net_${key}_${w}`);
+        if (el) { el.textContent = fmtJt(netVal); el.className = 'dak-pr-net ' + (netVal < 0 ? 'is-neg' : (netVal > 0 ? 'is-pos' : '')); }
       }
-      const gt = t.groupTot[grp.id];
-      set(`pr_sub_${grp.id}_tot_b`, fmtJt(gt.b));
-      set(`pr_sub_${grp.id}_tot_r`, fmtJt(gt.r));
-      set(`pr_sub_${grp.id}_tot_l`, fmtJt(gt.l));
-      set(`pr_sub_${grp.id}_tot_h`, fmtJt(gt.h));
-      set(`pr_sub_${grp.id}_tot_n`, fmtJt(gt.n));
+      const rt = t.rowTot[key] || emptyBucket();
+      set(`pr_tot_${key}_b`, fmtJt(rt.b)); set(`pr_tot_${key}_r`, fmtJt(rt.r)); set(`pr_tot_${key}_l`, fmtJt(rt.l)); set(`pr_tot_${key}_h`, fmtJt(rt.h));
+      const tn = document.getElementById(`pr_tot_${key}_n`);
+      if (tn) { tn.textContent = fmtJt(rt.n); tn.className = 'dak-pr-net ' + (rt.n < 0 ? 'is-neg' : (rt.n > 0 ? 'is-pos' : '')); }
+    });
+
+    FLAT_NODES.forEach(node => {
+      for (let w = 0; w < 5; w++) {
+        const nw = t.nodeWeek[node.id][w];
+        set(`pr_sub_${node.id}_${w}_b`, fmtJt(nw.b)); set(`pr_sub_${node.id}_${w}_r`, fmtJt(nw.r)); set(`pr_sub_${node.id}_${w}_l`, fmtJt(nw.l)); set(`pr_sub_${node.id}_${w}_h`, fmtJt(nw.h)); set(`pr_sub_${node.id}_${w}_n`, fmtJt(nw.n));
+      }
+      const nt = t.nodeTot[node.id];
+      set(`pr_sub_${node.id}_tot_b`, fmtJt(nt.b)); set(`pr_sub_${node.id}_tot_r`, fmtJt(nt.r)); set(`pr_sub_${node.id}_tot_l`, fmtJt(nt.l)); set(`pr_sub_${node.id}_tot_h`, fmtJt(nt.h)); set(`pr_sub_${node.id}_tot_n`, fmtJt(nt.n));
     });
 
     for (let w = 0; w < 5; w++) {
       const gw = t.grandWeek[w];
-      set(`pr_gt_${w}_b`, fmtJt(gw.b));
-      set(`pr_gt_${w}_r`, fmtJt(gw.r));
-      set(`pr_gt_${w}_l`, fmtJt(gw.l));
-      set(`pr_gt_${w}_h`, fmtJt(gw.h));
-      set(`pr_gt_${w}_n`, fmtJt(gw.n));
+      set(`pr_gt_${w}_b`, fmtJt(gw.b)); set(`pr_gt_${w}_r`, fmtJt(gw.r)); set(`pr_gt_${w}_l`, fmtJt(gw.l)); set(`pr_gt_${w}_h`, fmtJt(gw.h)); set(`pr_gt_${w}_n`, fmtJt(gw.n));
     }
-    set('pr_gt_tot_b', fmtJt(g.b));
-    set('pr_gt_tot_r', fmtJt(g.r));
-    set('pr_gt_tot_l', fmtJt(g.l));
-    set('pr_gt_tot_h', fmtJt(g.h));
-    set('pr_gt_tot_n', fmtJt(g.n));
+    set('pr_gt_tot_b', fmtJt(g.b)); set('pr_gt_tot_r', fmtJt(g.r)); set('pr_gt_tot_l', fmtJt(g.l)); set('pr_gt_tot_h', fmtJt(g.h)); set('pr_gt_tot_n', fmtJt(g.n));
 
     renderChart(t);
   }
@@ -14280,6 +14300,7 @@ document.addEventListener('click',function(){});
     const showTotOnly = tab === 'tot';
     const weeksToShow = showAll ? [0, 1, 2, 3, 4] : (showTotOnly ? [] : [Number(tab.slice(1))]);
     const showTotalCol = showAll || showTotOnly;
+    const colCount = 1 + (weeksToShow.length * 5) + (showTotalCol ? 5 : 0);
     const totals = calcTotals();
 
     let th1 = `<th rowspan="2" class="dak-pr-stickycol">KREDIT <small>(dalam jutaan Rp)</small></th>`;
@@ -14292,23 +14313,28 @@ document.addEventListener('click',function(){});
     if (showTotalCol) subCols.forEach(c => { th2 += `<th class="is-tot">${c}</th>`; });
 
     let body = '';
-    GROUPS.forEach(grp => {
-      const colCount = 1 + (weeksToShow.length * 5) + (showTotalCol ? 5 : 0);
-      body += `<tr class="dak-pr-grprow"><td colspan="${colCount}">${grp.label}</td></tr>`;
-      grp.rows.forEach(row => {
+
+    function emitNode(node) {
+      const pad = node.depth * 14;
+      const lvlCls = node.depth === 0 ? 'is-lvl0' : (node.depth === 1 ? 'is-lvl1' : 'is-lvl2');
+      body += `<tr class="dak-pr-grprow ${lvlCls}"><td colspan="${colCount}" style="padding-left:${10 + pad}px">${esc(node.label)}</td></tr>`;
+
+      // Direct leaf rows
+      node.leaves.forEach(row => {
         const stSeg = (state.segStats && state.segStats[row.key]) || { os: 0, noa: 0 };
-        let tr = `<tr><td class="dak-pr-stickycol"><div class="dak-pr-segname">${row.label}</div><div class="dak-pr-seghint">${stSeg.noa.toLocaleString('id-ID')} rek · ${fmtShort(stSeg.os)}</div></td>`;
+        const lPad = Math.min(42, row.depth * 12);
+        let tr = `<tr><td class="dak-pr-stickycol" style="padding-left:${10 + lPad}px"><div class="dak-pr-segname"><span class="dak-segpill-dot" style="background:${esc(row.color)};display:inline-block;margin-right:5px"></span>${esc(row.label)}</div><div class="dak-pr-seghint">${stSeg.noa.toLocaleString('id-ID')} rek · ${fmtShort(stSeg.os)}</div></td>`;
         weeksToShow.forEach(w => {
-          const c = state.grid[row.key][w];
+          const c = (state.grid[row.key] && state.grid[row.key][w]) || { b: 0, r: 0, l: 0, h: 0 };
           const n = cellNet(c);
           ['b', 'r', 'l', 'h'].forEach(f => {
             const val = c[f] ? c[f] : '';
-            tr += `<td class="dak-pr-inpcell"><input type="number" step="0.01" min="0" value="${val}" placeholder="0" oninput="window.dakProyeksiSuite.onEdit('${row.key}',${w},'${f}',this.value)" aria-label="${row.label} ${wLbls[w].short} ${f}"/></td>`;
+            tr += `<td class="dak-pr-inpcell"><input type="number" step="0.01" min="0" value="${val}" placeholder="0" oninput="window.dakProyeksiSuite.onEdit('${row.key}',${w},'${f}',this.value)" aria-label="${esc(row.label)} ${wLbls[w].short} ${f}"/></td>`;
           });
           tr += `<td id="pr_net_${row.key}_${w}" class="dak-pr-net ${n < 0 ? 'is-neg' : (n > 0 ? 'is-pos' : '')}">${fmtJt(n)}</td>`;
         });
         if (showTotalCol) {
-          const rt = totals.rowTot[row.key];
+          const rt = totals.rowTot[row.key] || emptyBucket();
           tr += `<td id="pr_tot_${row.key}_b" class="dak-pr-tot">${fmtJt(rt.b)}</td>
                  <td id="pr_tot_${row.key}_r" class="dak-pr-tot">${fmtJt(rt.r)}</td>
                  <td id="pr_tot_${row.key}_l" class="dak-pr-tot">${fmtJt(rt.l)}</td>
@@ -14319,21 +14345,27 @@ document.addEventListener('click',function(){});
         body += tr;
       });
 
-      // Sub Total Row
-      let subTr = `<tr class="dak-pr-subrow"><td class="dak-pr-stickycol">Sub Total ${grp.label}</td>`;
-      weeksToShow.forEach(w => {
-        const gw = totals.groupWeek[grp.id][w];
-        subTr += `<td id="pr_sub_${grp.id}_${w}_b">${fmtJt(gw.b)}</td><td id="pr_sub_${grp.id}_${w}_r">${fmtJt(gw.r)}</td><td id="pr_sub_${grp.id}_${w}_l">${fmtJt(gw.l)}</td><td id="pr_sub_${grp.id}_${w}_h">${fmtJt(gw.h)}</td><td id="pr_sub_${grp.id}_${w}_n">${fmtJt(gw.n)}</td>`;
-      });
-      if (showTotalCol) {
-        const gt = totals.groupTot[grp.id];
-        subTr += `<td id="pr_sub_${grp.id}_tot_b">${fmtJt(gt.b)}</td><td id="pr_sub_${grp.id}_tot_r">${fmtJt(gt.r)}</td><td id="pr_sub_${grp.id}_tot_l">${fmtJt(gt.l)}</td><td id="pr_sub_${grp.id}_tot_h">${fmtJt(gt.h)}</td><td id="pr_sub_${grp.id}_tot_n">${fmtJt(gt.n)}</td>`;
-      }
-      subTr += '</tr>';
-      body += subTr;
-    });
+      // Child branches
+      node.children.forEach(emitNode);
 
-    // Grand Total Row
+      // Emit Sub-Total row if node has >1 leaves total OR is depth 0/1 (so KREDIT MODAL KERJA, KREDIT INVESTASI, KREDIT PRODUKTIF, KREDIT KONSUMTIF always roll up clearly)
+      if (node.leafKeys.length > 1 || node.depth <= 1) {
+        let subTr = `<tr class="dak-pr-subrow ${lvlCls}"><td class="dak-pr-stickycol" style="padding-left:${10 + pad}px">Sub Total ${esc(node.label)}</td>`;
+        weeksToShow.forEach(w => {
+          const nw = totals.nodeWeek[node.id][w];
+          subTr += `<td id="pr_sub_${node.id}_${w}_b">${fmtJt(nw.b)}</td><td id="pr_sub_${node.id}_${w}_r">${fmtJt(nw.r)}</td><td id="pr_sub_${node.id}_${w}_l">${fmtJt(nw.l)}</td><td id="pr_sub_${node.id}_${w}_h">${fmtJt(nw.h)}</td><td id="pr_sub_${node.id}_${w}_n">${fmtJt(nw.n)}</td>`;
+        });
+        if (showTotalCol) {
+          const nt = totals.nodeTot[node.id];
+          subTr += `<td id="pr_sub_${node.id}_tot_b">${fmtJt(nt.b)}</td><td id="pr_sub_${node.id}_tot_r">${fmtJt(nt.r)}</td><td id="pr_sub_${node.id}_tot_l">${fmtJt(nt.l)}</td><td id="pr_sub_${node.id}_tot_h">${fmtJt(nt.h)}</td><td id="pr_sub_${node.id}_tot_n">${fmtJt(nt.n)}</td>`;
+        }
+        subTr += '</tr>';
+        body += subTr;
+      }
+    }
+
+    TREE.forEach(emitNode);
+
     let gtTr = `<tr class="dak-pr-gtrow"><td class="dak-pr-stickycol">GRAND TOTAL</td>`;
     weeksToShow.forEach(w => {
       const gw = totals.grandWeek[w];
@@ -14356,12 +14388,9 @@ document.addEventListener('click',function(){});
     const metaTxt = state.savedMeta
       ? `Tersimpan: ${esc(state.savedMeta.updatedAt)} · ${esc(state.savedMeta.updatedBy)}`
       : 'Belum tersimpan (menampilkan estimasi otomatis dari snapshot)';
-    const kprCnt = (state.segStats && state.segStats.kpr && state.segStats.kpr.noa) || 0;
-    const karCnt = (state.segStats && state.segStats.karyawan && state.segStats.karyawan.noa) || 0;
 
     host.innerHTML = `
       <div class="dak-pr-shell space-y-4">
-        <!-- Header Card -->
         <div class="glass-card rounded-[1.35rem] p-4 border border-white/60 dark:border-slate-700/60 bg-white/90 dark:bg-slate-800/90 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -14384,13 +14413,11 @@ document.addEventListener('click',function(){});
             </div>
           </div>
           <div class="mt-2.5 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-4 gap-y-1">
-            <span><i class="fas fa-tag text-indigo-500"></i> Kredit Karyawan (<code>LYTITL = KONSUMTIF - EFEKTIF RATA2</code>): <b>${karCnt.toLocaleString('id-ID')} rek</b></span>
-            <span><i class="fas fa-house text-emerald-500"></i> KPR (<code>ECNAME = SEK.EKONOMI PERUMAHAN LAIN</code>): <b>${kprCnt.toLocaleString('id-ID')} rek</b></span>
+            <span><i class="fas fa-sitemap text-indigo-500"></i> Hierarki otomatis mengikuti <b>Pengaturan Segmentasi Kredit</b> (${ALL_KEYS.length} segmen aktif)</span>
             <span><i class="fas fa-info-circle text-blue-500"></i> Seluruh angka input dalam <b>jutaan Rupiah (Jt)</b></span>
           </div>
         </div>
 
-        <!-- 4 Executive KPI Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="glass-card rounded-2xl p-3.5 bg-white/90 dark:bg-slate-800/90 border border-emerald-200/70 dark:border-emerald-900/50">
             <div class="text-[10px] font-black uppercase tracking-wider text-emerald-600">Total Booking</div>
@@ -14414,7 +14441,6 @@ document.addEventListener('click',function(){});
           </div>
         </div>
 
-        <!-- Chart Proyeksi Mingguan -->
         <div class="glass-card rounded-[1.25rem] p-3.5 md:p-4 bg-white/90 dark:bg-slate-800/90 border border-white/60 dark:border-slate-700/60 shadow-sm">
           <div class="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-2 flex items-center gap-2">
             <i class="fas fa-chart-column text-indigo-500"></i> Grafik Proyeksi Mingguan — ${monthLabel()}
@@ -14422,7 +14448,6 @@ document.addEventListener('click',function(){});
           <div class="relative w-full h-[210px]"><canvas id="dakProyCanvas"></canvas></div>
         </div>
 
-        <!-- Matrix Editor Card -->
         <div class="glass-card rounded-[1.25rem] overflow-hidden bg-white/95 dark:bg-slate-800/95 border border-white/60 dark:border-slate-700/60 shadow-sm">
           <div class="dak-pr-tabs" role="tablist" aria-label="Pilih periode minggu proyeksi">
             <button type="button" class="dak-pr-tab ${state.activeTab === 'all' ? 'is-on' : ''}" onclick="window.dakProyeksiSuite.setTab('all')"><i class="fas fa-table"></i> Semua Minggu</button>
@@ -14460,7 +14485,7 @@ document.addEventListener('click',function(){});
           state.branch = res.branch;
           state.lastDay = res.lastDay || 31;
           state.current = res.current || { os: 0, npl: 0, noa: 0 };
-          if (Array.isArray(res.segments) && res.segments.length) syncDynamicGroups(res.segments);
+          buildHierarchyFromSegments(res.segments);
           state.segStats = res.segStats || {};
           state.autoGrid = cloneGrid(res.autoGrid);
           state.grid = cloneGrid(res.savedGrid || res.autoGrid);
@@ -14485,7 +14510,6 @@ document.addEventListener('click',function(){});
       document.querySelectorAll('#view-proyeksi .dak-pr-tab').forEach(b => b.classList.remove('is-on'));
       const host = document.getElementById('dakProyTableHost');
       if (host) host.innerHTML = renderTableHTML();
-      // Sync tab highlight
       const order = ['all', 'w0', 'w1', 'w2', 'w3', 'w4', 'tot'];
       const idx = order.indexOf(tab);
       const btns = document.querySelectorAll('#view-proyeksi .dak-pr-tab');
@@ -14494,15 +14518,13 @@ document.addEventListener('click',function(){});
 
     onEdit(segKey, weekIdx, field, rawVal) {
       if (!state.grid || !state.grid[segKey]) return;
-      const num = Math.max(0, parseFloat(rawVal) || 0);
-      state.grid[segKey][weekIdx][field] = num;
+      state.grid[segKey][weekIdx][field] = Math.max(0, parseFloat(rawVal) || 0);
       state.dirty = true;
       updateKPIsAndChart();
     },
 
     autoFillSnapshot() {
       if (!state.autoGrid) return;
-      // Pertahankan Booking & Hapus Buku yang sudah diketik, isi ulang Run Off & Lunas dari Snapshot
       ALL_KEYS.forEach(k => {
         for (let w = 0; w < 5; w++) {
           state.grid[k][w].r = state.autoGrid[k][w].r;
@@ -14556,27 +14578,32 @@ document.addEventListener('click',function(){});
         ['', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net', 'Booking', 'Run Off', 'Lunas', 'Hapus Buku', 'Net']
       ];
 
-      GROUPS.forEach(grp => {
-        aoa.push([grp.label]);
-        grp.rows.forEach(row => {
-          const line = ['     ' + row.label];
+      function emitExcelNode(node) {
+        const ind = '   '.repeat(node.depth);
+        aoa.push([ind + node.label]);
+        node.leaves.forEach(row => {
+          const line = ['   '.repeat(row.depth) + row.label];
           for (let w = 0; w < 5; w++) {
-            const c = state.grid[row.key][w];
+            const c = (state.grid[row.key] && state.grid[row.key][w]) || { b: 0, r: 0, l: 0, h: 0 };
             line.push(c.b, c.r, c.l, c.h, Math.round(cellNet(c) * 100) / 100);
           }
-          const rt = t.rowTot[row.key];
+          const rt = t.rowTot[row.key] || emptyBucket();
           line.push(Math.round(rt.b * 100) / 100, Math.round(rt.r * 100) / 100, Math.round(rt.l * 100) / 100, Math.round(rt.h * 100) / 100, Math.round(rt.n * 100) / 100);
           aoa.push(line);
         });
-        const subLine = ['Sub Total'];
-        for (let w = 0; w < 5; w++) {
-          const gw = t.groupWeek[grp.id][w];
-          subLine.push(Math.round(gw.b * 100) / 100, Math.round(gw.r * 100) / 100, Math.round(gw.l * 100) / 100, Math.round(gw.h * 100) / 100, Math.round(gw.n * 100) / 100);
+        node.children.forEach(emitExcelNode);
+        if (node.leafKeys.length > 1 || node.depth <= 1) {
+          const subLine = [ind + 'Sub Total ' + node.label];
+          for (let w = 0; w < 5; w++) {
+            const nw = t.nodeWeek[node.id][w];
+            subLine.push(Math.round(nw.b * 100) / 100, Math.round(nw.r * 100) / 100, Math.round(nw.l * 100) / 100, Math.round(nw.h * 100) / 100, Math.round(nw.n * 100) / 100);
+          }
+          const nt = t.nodeTot[node.id];
+          subLine.push(Math.round(nt.b * 100) / 100, Math.round(nt.r * 100) / 100, Math.round(nt.l * 100) / 100, Math.round(nt.h * 100) / 100, Math.round(nt.n * 100) / 100);
+          aoa.push(subLine);
         }
-        const gt = t.groupTot[grp.id];
-        subLine.push(Math.round(gt.b * 100) / 100, Math.round(gt.r * 100) / 100, Math.round(gt.l * 100) / 100, Math.round(gt.h * 100) / 100, Math.round(gt.n * 100) / 100);
-        aoa.push(subLine);
-      });
+      }
+      TREE.forEach(emitExcelNode);
 
       const gtLine = ['GRAND TOTAL'];
       for (let w = 0; w < 5; w++) {
@@ -14597,11 +14624,11 @@ document.addEventListener('click',function(){});
         { s: { r: 6, c: 21 }, e: { r: 6, c: 25 } },
         { s: { r: 6, c: 26 }, e: { r: 6, c: 30 } }
       ];
-      ws['!cols'] = [{ wch: 30 }].concat(Array(30).fill({ wch: 11 }));
+      ws['!cols'] = [{ wch: 36 }].concat(Array(30).fill({ wch: 11 }));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, ('Proyeksi ' + mName).slice(0, 31));
       XLSX.writeFile(wb, `PROYEKSI_${mName.toUpperCase().replace(/\s+/g, '_')}.xlsx`);
-      if (window.showToast) window.showToast('File Excel proyeksi berhasil diunduh.', 'success');
+      if (window.showToast) window.showToast('File Excel proyeksi hierarki berhasil diunduh.', 'success');
     },
 
     copyWA() {
@@ -14621,9 +14648,16 @@ document.addEventListener('click',function(){});
         `• *Net Growth: ${g.n >= 0 ? '+' : ''}Rp ${fmtJt(g.n)} Jt*`,
         `• Proyeksi OS Akhir Bulan: *${fmtShort(projOs)}*`,
         ``,
-        `*Rincian Net per Kelompok:*`,
-        ...GROUPS.map(grp => `  - ${grp.label}: ${t.groupTot[grp.id].n >= 0 ? '+' : ''}Rp ${fmtJt(t.groupTot[grp.id].n)} Jt`)
+        `*Rincian Net per Kelompok:*`
       ];
+      TREE.forEach(root => {
+        const nt = t.nodeTot[root.id] || emptyBucket();
+        lines.push(`• *${root.label}*: ${nt.n >= 0 ? '+' : ''}Rp ${fmtJt(nt.n)} Jt`);
+        root.children.forEach(ch => {
+          const ct = t.nodeTot[ch.id] || emptyBucket();
+          lines.push(`   - ${ch.label}: ${ct.n >= 0 ? '+' : ''}Rp ${fmtJt(ct.n)} Jt`);
+        });
+      });
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(lines.join('\n')).then(() => {
           if (window.showToast) window.showToast('Ringkasan proyeksi disalin untuk WhatsApp!', 'success');
@@ -14633,34 +14667,37 @@ document.addEventListener('click',function(){});
   };
 })();
 
-
-// =========================================================================
-// DAKOPEN v1617 — GLOBAL CREDIT SEGMENTATION ENGINE & SETTINGS MANAGER (L0LNTY, LYTITL, ECNAME)
+// DAKOPEN v1620 — HIERARCHICAL TREE SEGMENTATION ENGINE & SETTINGS MANAGER (L0LNTY, LYTITL, ECNAME, FSGOKR)
 // =========================================================================
 (function () {
   if (window.dakSegEngine) return;
 
-  const LS_KEY = 'dakopen_credit_segments_v1617';
+  const LS_KEY = 'dakopen_credit_segments_v1620';
   const DEFAULT_SEGS = [
-    { id: 'karyawan', name: 'Kredit Karyawan', group: 'KONSUMTIF', color: '#0ea5e9', inProyeksi: true, match: 'ALL', rules: [{ field: 'LYTITL', op: 'eq', val: 'KONSUMTIF - EFEKTIF RATA2' }] },
-    { id: 'kpr', name: 'KPR', group: 'KONSUMTIF', color: '#10b981', inProyeksi: true, match: 'ALL', rules: [{ field: 'ECNAME', op: 'eq', val: 'SEK.EKONOMI PERUMAHAN LAIN' }] },
-    { id: 'multiguna', name: 'Multiguna (Non KPR)', group: 'KONSUMTIF', color: '#7c3aed', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KONSUM' }, { field: 'L0LNTY', op: 'contains', val: 'KONSUM' }] },
-    { id: 'kur_mikro', name: 'KUR Mikro', group: 'MIKRO', color: '#f59e0b', inProyeksi: true, match: 'ANY', rules: [{ field: 'FSGOKR', op: 'eq', val: '10' }, { field: 'LYTITL', op: 'contains', val: 'KUR MIKRO' }] },
-    { id: 'kur_kecil', name: 'KUR Kecil', group: 'MIKRO', color: '#d97706', inProyeksi: true, match: 'ANY', rules: [{ field: 'FSGOKR', op: 'eq', val: '25' }, { field: 'LYTITL', op: 'contains', val: 'KUR KECIL' }] },
-    { id: 'mikro_nonkur', name: 'Mikro Non KUR', group: 'MIKRO', color: '#14b8a6', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'MIKRO' }, { field: 'L0LNTY', op: 'contains', val: 'MIKRO' }] },
-    { id: 'kecil_kmk', name: 'Kecil Modal Kerja', group: 'KECIL (Exc. KUR)', color: '#2563eb', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KMK' }, { field: 'L0LNTY', op: 'contains', val: 'KMK' }] },
-    { id: 'kecil_inv', name: 'Kecil Investasi', group: 'KECIL (Exc. KUR)', color: '#e11d48', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KI ' }, { field: 'LYTITL', op: 'contains', val: 'KI-' }, { field: 'LYTITL', op: 'contains', val: 'INVEST' }] }
+    { id: 'karyawan', name: 'Kredit Karyawan', group: 'KREDIT KONSUMTIF', color: '#0ea5e9', inProyeksi: true, match: 'ALL', rules: [{ field: 'LYTITL', op: 'eq', val: 'KONSUMTIF - EFEKTIF RATA2' }] },
+    { id: 'cash_collateral', name: 'Kredit Cash Collateral', group: 'KREDIT KONSUMTIF', color: '#06b6d4', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'CASH' }, { field: 'LYTITL', op: 'contains', val: 'COLLATERAL' }] },
+    { id: 'kpr', name: 'Kredit KPR', group: 'KREDIT KONSUMTIF', color: '#10b981', inProyeksi: true, match: 'ALL', rules: [{ field: 'ECNAME', op: 'eq', val: 'SEK.EKONOMI PERUMAHAN LAIN' }] },
+    { id: 'pns', name: 'Kredit PNS', group: 'KREDIT KONSUMTIF', color: '#6366f1', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'PNS' }, { field: 'LYTITL', op: 'contains', val: 'PEGAWAI' }] },
+    { id: 'multiguna', name: 'Kredit Multiguna', group: 'KREDIT KONSUMTIF', color: '#7c3aed', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KONSUM' }, { field: 'L0LNTY', op: 'contains', val: 'KONSUM' }] },
+    { id: 'kur_mikro_kmk', name: 'Kredit KUR Mikro Modal Kerja', group: 'KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT KUR MIKRO', color: '#f59e0b', inProyeksi: true, match: 'ALL', rules: [{ field: 'FSGOKR', op: 'eq', val: '10' }, { field: 'LYTITL', op: 'contains', val: 'KMK' }] },
+    { id: 'kur_kecil_kmk', name: 'Kredit KUR Kecil Modal Kerja', group: 'KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT KUR KECIL', color: '#d97706', inProyeksi: true, match: 'ALL', rules: [{ field: 'FSGOKR', op: 'eq', val: '25' }, { field: 'LYTITL', op: 'contains', val: 'KMK' }] },
+    { id: 'kredit_4s_kmk', name: 'Kredit 4S Modal Kerja', group: 'KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT 4S', color: '#2563eb', inProyeksi: true, match: 'ALL', rules: [{ field: 'LYTITL', op: 'contains', val: 'KMK' }, { field: 'FSGOKR', op: 'neq', val: '10' }, { field: 'FSGOKR', op: 'neq', val: '25' }] },
+    { id: 'kur_mikro_ki', name: 'Kredit KUR Mikro Investasi', group: 'KREDIT PRODUKTIF > KREDIT INVESTASI > KREDIT KUR MIKRO', color: '#fb923c', inProyeksi: true, match: 'ALL', rules: [{ field: 'FSGOKR', op: 'eq', val: '10' }, { field: 'LYTITL', op: 'contains', val: 'KI' }] },
+    { id: 'kur_kecil_ki', name: 'Kredit KUR Kecil Investasi', group: 'KREDIT PRODUKTIF > KREDIT INVESTASI > KREDIT KUR KECIL', color: '#ea580c', inProyeksi: true, match: 'ALL', rules: [{ field: 'FSGOKR', op: 'eq', val: '25' }, { field: 'LYTITL', op: 'contains', val: 'KI' }] },
+    { id: 'kredit_4s_ki', name: 'Kredit 4S Investasi', group: 'KREDIT PRODUKTIF > KREDIT INVESTASI > KREDIT 4S', color: '#e11d48', inProyeksi: true, match: 'ALL', rules: [{ field: 'LYTITL', op: 'contains', val: 'KI' }, { field: 'FSGOKR', op: 'neq', val: '10' }, { field: 'FSGOKR', op: 'neq', val: '25' }] }
   ];
 
   let activeSegments = (function () {
     try {
-      const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || localStorage.getItem('dakopen_credit_segments_v1617') || 'null');
       if (Array.isArray(saved) && saved.length) return saved;
     } catch (e) {}
     return JSON.parse(JSON.stringify(DEFAULT_SEGS));
   })();
 
   let distinctCache = { L0LNTY: [], LYTITL: [], ECNAME: [], FSGOKR: [] };
+  let dashViewMode = 'tree'; // 'tree' | 'cards'
+  const collapsedNodes = new Set();
 
   const esc = s => (window.escapeHTML ? window.escapeHTML(s) : String(s == null ? '' : s));
   const fmtShort = v => {
@@ -14725,6 +14762,58 @@ document.addEventListener('click',function(){});
     return { id: 'lainnya', name: 'Lainnya', group: 'LAINNYA', color: '#64748b' };
   }
 
+  function buildRollupTree(rows, segList) {
+    const segs = Array.isArray(segList) ? segList : activeSegments;
+    const leafStats = {};
+    segs.forEach(sg => { leafStats[sg.id] = { seg: sg, os: 0, noa: 0, npl: 0 }; });
+    leafStats.lainnya = { seg: { id: 'lainnya', name: 'Lainnya', group: 'LAINNYA', color: '#64748b' }, os: 0, noa: 0, npl: 0 };
+
+    let totalOs = 0;
+    (rows || []).forEach(r => {
+      const m = classifyRow(r, segs);
+      const b = leafStats[m.id] || leafStats.lainnya;
+      const os = Number(r.os) || 0;
+      totalOs += os;
+      b.os += os;
+      b.noa += 1;
+      if ((parseInt(r.kol, 10) || 1) >= 3) b.npl += os;
+    });
+
+    const roots = [];
+    const rootMap = {};
+    const allSegsPlus = segs.concat(leafStats.lainnya.noa > 0 ? [leafStats.lainnya.seg] : []);
+
+    function getOrMake(arr, map, label, depth, prefix) {
+      const path = prefix ? (prefix + ' > ' + label) : label;
+      if (!map[label]) {
+        const node = { path, label, depth, os: 0, noa: 0, npl: 0, leafIds: [], children: [], childMap: {}, leaves: [] };
+        map[label] = node;
+        arr.push(node);
+      }
+      return map[label];
+    }
+
+    allSegsPlus.forEach(sg => {
+      const st = leafStats[sg.id] || { seg: sg, os: 0, noa: 0, npl: 0 };
+      const parts = String(sg.group || 'LAINNYA').split('>').map(p => p.trim().toUpperCase()).filter(Boolean);
+      const pathParts = parts.length ? parts : ['LAINNYA'];
+      let curArr = roots, curMap = rootMap, curNode = null, prefix = '';
+      pathParts.forEach((part, idx) => {
+        curNode = getOrMake(curArr, curMap, part, idx, prefix);
+        curNode.os += st.os;
+        curNode.noa += st.noa;
+        curNode.npl += st.npl;
+        curNode.leafIds.push(sg.id);
+        prefix = curNode.path;
+        curArr = curNode.children;
+        curMap = curNode.childMap;
+      });
+      if (curNode) curNode.leaves.push(st);
+    });
+
+    return { roots, leafStats, totalOs };
+  }
+
   function harvestDistinctFromLocal() {
     const d = window.app && window.app.state && window.app.state.data;
     const rows = (d && Array.isArray(d.all_list)) ? d.all_list : [];
@@ -14743,6 +14832,51 @@ document.addEventListener('click',function(){});
     };
   }
 
+  function renderTreeBranchHTML(node, totalOs) {
+    const isCol = collapsedNodes.has(node.path);
+    const nplPct = node.os > 0 ? (node.npl / node.os * 100) : 0;
+    const sharePct = totalOs > 0 ? (node.os / totalOs * 100) : 0;
+    const safePath = node.path.replace(/'/g, "\\'");
+    const idsCsv = node.leafIds.join(',').replace(/'/g, "\\'");
+    const safeLbl = node.label.replace(/'/g, "\\'");
+
+    const childrenHtml = isCol ? '' : (
+      node.leaves.map(st => {
+        const lNpl = st.os > 0 ? (st.npl / st.os * 100) : 0;
+        const lShare = totalOs > 0 ? (st.os / totalOs * 100) : 0;
+        const sid = st.seg.id.replace(/'/g, "\\'");
+        return `<button type="button" class="dak-tree-leaf" onclick="window.dakSegEngine.openDrilldown('${sid}')" style="--seg-col:${esc(st.seg.color || '#2563eb')}">
+          <span class="dak-tree-leafname"><span class="dak-segpill-dot"></span><b>${esc(st.seg.name)}</b></span>
+          <span class="dak-tree-metrics">
+            <span class="dak-tree-noa">${st.noa.toLocaleString('id-ID')} rek</span>
+            <span class="dak-tree-share">${lShare.toFixed(1)}%</span>
+            <span class="dak-tree-os">${fmtShort(st.os)}</span>
+            <span class="dak-tree-npl ${lNpl > 5 ? 'is-high' : ''}">NPL ${lNpl.toFixed(2)}%</span>
+          </span>
+        </button>`;
+      }).join('') +
+      node.children.map(ch => renderTreeBranchHTML(ch, totalOs)).join('')
+    );
+
+    return `<div class="dak-tree-node is-d${Math.min(node.depth, 3)}">
+      <div class="dak-tree-row">
+        <button type="button" class="dak-tree-tog" onclick="window.dakSegEngine.toggleNode('${safePath}')" aria-label="Buka/tutup ${esc(node.label)}">
+          <i class="fas ${isCol ? 'fa-chevron-right' : 'fa-chevron-down'}"></i>
+        </button>
+        <button type="button" class="dak-tree-main" onclick="window.dakSegEngine.openBranchDrilldown('${safeLbl}','${idsCsv}')">
+          <span class="dak-tree-title">${esc(node.label)}</span>
+          <span class="dak-tree-metrics">
+            <span class="dak-tree-noa">${node.noa.toLocaleString('id-ID')} rek</span>
+            <span class="dak-tree-share">${sharePct.toFixed(1)}%</span>
+            <span class="dak-tree-os">${fmtShort(node.os)}</span>
+            <span class="dak-tree-npl ${nplPct > 5 ? 'is-high' : ''}">NPL ${nplPct.toFixed(2)}%</span>
+          </span>
+        </button>
+      </div>
+      ${childrenHtml ? `<div class="dak-tree-children">${childrenHtml}</div>` : ''}
+    </div>`;
+  }
+
   function renderDashboardStrip() {
     const view = document.getElementById('view-dash');
     const d = window.app && window.app.state && window.app.state.data;
@@ -14759,33 +14893,13 @@ document.addEventListener('click',function(){});
       else view.appendChild(strip);
     }
 
-    const stats = {};
-    activeSegments.forEach(sg => { stats[sg.id] = { seg: sg, os: 0, noa: 0, npl: 0 }; });
-    stats.lainnya = { seg: { id: 'lainnya', name: 'Lainnya', group: 'LAINNYA', color: '#64748b' }, os: 0, noa: 0, npl: 0 };
-
-    rows.forEach(r => {
-      const m = classifyRow(r);
-      const bucket = stats[m.id] || stats.lainnya;
-      const os = Number(r.os) || 0;
-      bucket.os += os;
-      bucket.noa += 1;
-      if ((parseInt(r.kol, 10) || 1) >= 3) bucket.npl += os;
-    });
-
-    const items = Object.values(stats).filter(x => x.noa > 0);
+    const { roots, leafStats, totalOs } = buildRollupTree(rows, activeSegments);
+    const items = Object.values(leafStats).filter(x => x.noa > 0);
     const isAdmin = !!(window.DAK_AUTH && window.DAK_AUTH.user && window.DAK_AUTH.user.role === 'admin');
 
-    strip.innerHTML = `
-      <div class="dak-segstrip-head">
-        <div class="flex items-center gap-2 min-w-0">
-          <i class="fas fa-layer-group text-indigo-500"></i>
-          <b class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">Segmentasi Kredit Aktif</b>
-          <span class="text-[10px] font-bold text-slate-400 hidden sm:inline">· Ketuk segmen untuk lihat daftar debitur</span>
-        </div>
-        ${isAdmin ? `<button type="button" class="dak-segstrip-cfg" onclick="window.dakOpenSegmentationManager()"><i class="fas fa-sliders"></i> Atur Segmen</button>` : ''}
-      </div>
-      <div class="dak-segstrip-grid">
-        ${items.map(x => {
+    const bodyHtml = dashViewMode === 'tree'
+      ? `<div class="dak-tree-wrap">${roots.map(r => renderTreeBranchHTML(r, totalOs)).join('')}</div>`
+      : `<div class="dak-segstrip-grid">${items.map(x => {
           const nplPct = x.os > 0 ? (x.npl / x.os * 100) : 0;
           const sid = x.seg.id.replace(/'/g, "\\'");
           return `<button type="button" class="dak-segpill" onclick="window.dakSegEngine.openDrilldown('${sid}')" style="--seg-col:${esc(x.seg.color || '#2563eb')}">
@@ -14793,20 +14907,47 @@ document.addEventListener('click',function(){});
             <div class="dak-segpill-os">${fmtShort(x.os)}</div>
             <div class="dak-segpill-meta"><span>${x.noa.toLocaleString('id-ID')} rek</span><span class="${nplPct > 5 ? 'text-rose-500 font-black' : ''}">NPL ${nplPct.toFixed(2)}%</span></div>
           </button>`;
-        }).join('')}
-      </div>`;
+        }).join('')}</div>`;
+
+    strip.innerHTML = `
+      <div class="dak-segstrip-head">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fas fa-sitemap text-indigo-500"></i>
+          <b class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">Hierarki Segmentasi Kredit</b>
+          <span class="text-[10px] font-bold text-slate-400 hidden md:inline">· Ketuk induk atau segmen untuk lihat daftar debitur</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="dak-npl-mettoggle">
+            <button type="button" class="${dashViewMode === 'tree' ? 'is-on' : ''}" onclick="window.dakSegEngine.setDashMode('tree')"><i class="fas fa-sitemap"></i> Pohon</button>
+            <button type="button" class="${dashViewMode === 'cards' ? 'is-on' : ''}" onclick="window.dakSegEngine.setDashMode('cards')"><i class="fas fa-grid-2"></i> Kartu</button>
+          </div>
+          ${isAdmin ? `<button type="button" class="dak-segstrip-cfg" onclick="window.dakOpenSegmentationManager()"><i class="fas fa-sliders"></i> Atur</button>` : ''}
+        </div>
+      </div>
+      ${bodyHtml}`;
   }
 
   window.dakSegEngine = {
     getSegments() { return activeSegments; },
     getDefaults() { return JSON.parse(JSON.stringify(DEFAULT_SEGS)); },
     classify(r, listOverride) { return classifyRow(r, listOverride); },
+    buildTree(rows, segList) { return buildRollupTree(rows, segList); },
+
+    setDashMode(m) {
+      dashViewMode = m === 'cards' ? 'cards' : 'tree';
+      renderDashboardStrip();
+    },
+
+    toggleNode(path) {
+      if (collapsedNodes.has(path)) collapsedNodes.delete(path);
+      else collapsedNodes.add(path);
+      renderDashboardStrip();
+    },
 
     setSegments(list) {
       if (!Array.isArray(list) || !list.length) return;
       activeSegments = list;
       try { localStorage.setItem(LS_KEY, JSON.stringify(list)); } catch (e) {}
-      // Re-tag in-memory all_list immediately (0ms across whole app!)
       const d = window.app && window.app.state && window.app.state.data;
       if (d && Array.isArray(d.all_list)) {
         d.all_list.forEach(r => {
@@ -14841,11 +14982,23 @@ document.addEventListener('click',function(){});
           test: r => classifyRow(r).id === seg.id
         });
       }
+    },
+
+    openBranchDrilldown(branchLabel, leafIdsCsv) {
+      const idSet = new Set(String(leafIdsCsv || '').split(',').filter(Boolean));
+      if (typeof window.openPortfolioDrilldown === 'function') {
+        window.openPortfolioDrilldown({
+          title: 'KELOMPOK: ' + String(branchLabel || '').toUpperCase(),
+          label: 'Seluruh debitur pada cabang hierarki ' + branchLabel,
+          sector: '',
+          test: r => idSet.has(classifyRow(r).id)
+        });
+      }
     }
   };
 
   // =========================================================================
-  // INTERACTIVE SEGMENTATION MANAGER MODAL (Pengaturan Aplikasi -> Segmentasi Kredit)
+  // INTERACTIVE HIERARCHICAL SEGMENTATION MANAGER MODAL (v1620)
   // =========================================================================
   window.dakOpenSegmentationManager = function () {
     if (!window.DAK_AUTH || !window.DAK_AUTH.user || window.DAK_AUTH.user.role !== 'admin') {
@@ -14857,6 +15010,7 @@ document.addEventListener('click',function(){});
 
     let draft = JSON.parse(JSON.stringify(activeSegments));
     let selectedIdx = 0;
+    let leftTab = 'priority'; // 'priority' | 'tree'
 
     const wrap = document.createElement('div');
     wrap.id = 'dak-seg-modal';
@@ -14866,11 +15020,11 @@ document.addEventListener('click',function(){});
         <header class="dak-seg-head">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="dak-settings-eyebrow">RULE ENGINE · L0LNTY · LYTITL · ECNAME · FSGOKR</span>
+              <span class="dak-settings-eyebrow">HIERARCHICAL RULE ENGINE · L0LNTY · LYTITL · ECNAME · FSGOKR</span>
               <button type="button" class="dak-back-settings-btn" id="dakSegBack"><i class="fas fa-arrow-left"></i> Pengaturan</button>
             </div>
-            <h2 id="dak-seg-title">Segmentasi Kredit Global DaKOPen</h2>
-            <p>Atur prioritas &amp; aturan klasifikasi kredit menggunakan kolom <b>L0LNTY</b>, <b>LYTITL</b>, <b>ECNAME</b>, dan <b>FSGOKR</b>. Otomatis berlaku di Dashboard, Master Kredit, dan Proyeksi Bulanan.</p>
+            <h2 id="dak-seg-title">Segmentasi Kredit Global DaKOPen (Hierarki Bertingkat)</h2>
+            <p>Gunakan pemisah <code>&gt;</code> pada <b>Kelompok Induk</b> untuk membuat pohon bertingkat (contoh: <code>KREDIT PRODUKTIF &gt; KREDIT MODAL KERJA &gt; KREDIT KUR MIKRO</code>). Sub-Total dihitung otomatis di Dashboard &amp; Proyeksi Bulanan.</p>
           </div>
           <button type="button" id="dakSegClose" class="dak-up-closebtn" aria-label="Tutup">×</button>
         </header>
@@ -14881,22 +15035,23 @@ document.addEventListener('click',function(){});
         <datalist id="dakDL_FSGOKR"></datalist>
 
         <div class="dak-seg-body">
-          <!-- Left: Priority List -->
           <div class="dak-seg-listcol">
             <div class="dak-seg-colhead">
-              <b>Daftar Segmen (Urutan Prioritas)</b>
-              <button type="button" class="dak-seg-addbtn" id="dakSegAdd"><i class="fas fa-plus"></i> Segmen Baru</button>
+              <div class="dak-npl-mettoggle" id="dakSegLeftTabs">
+                <button type="button" class="is-on" data-ltab="priority">Prioritas</button>
+                <button type="button" data-ltab="tree"><i class="fas fa-sitemap"></i> Pohon</button>
+              </div>
+              <button type="button" class="dak-seg-addbtn" id="dakSegAdd"><i class="fas fa-plus"></i> Baru</button>
             </div>
             <div class="dak-seg-list custom-scrollbar" id="dakSegList"></div>
             <div class="dak-seg-unmapped" id="dakSegUnmapped"></div>
           </div>
 
-          <!-- Right: Rule Editor -->
           <div class="dak-seg-editcol custom-scrollbar" id="dakSegEditor"></div>
         </div>
 
         <footer class="dak-seg-foot">
-          <button type="button" class="dak-pr-btn" id="dakSegReset"><i class="fas fa-rotate-left"></i> Reset Bawaan</button>
+          <button type="button" class="dak-pr-btn" id="dakSegReset" title="Muat template 11 segmen hierarki (Konsumtif + Produktif KMK & Investasi)"><i class="fas fa-sitemap"></i> Muat Template Hierarki (11 Segmen)</button>
           <div class="flex items-center gap-2 ml-auto">
             <button type="button" class="dak-pr-btn" id="dakSegCancel">Batal</button>
             <button type="button" class="dak-pr-btn is-save" id="dakSegSave"><i class="fas fa-floppy-disk"></i> Simpan &amp; Terapkan ke Seluruh DaKOPen</button>
@@ -14931,7 +15086,7 @@ document.addEventListener('click',function(){});
           unmapped.os += Number(r.os) || 0;
         }
       });
-      return { map, unmapped, total: rows.length };
+      return { map, unmapped, total: rows.length, rows };
     }
 
     function computeRawMatch(sg) {
@@ -14989,48 +15144,82 @@ document.addEventListener('click',function(){});
       }
     }
 
+    function renderMiniTreePreview(rows) {
+      const { roots } = buildRollupTree(rows, draft);
+      function emitMini(node) {
+        const pad = node.depth * 10;
+        const leavesHtml = node.leaves.map(st => {
+          const dIdx = draft.findIndex(x => x.id === st.seg.id);
+          return `<button type="button" class="dak-mtree-leaf ${dIdx === selectedIdx ? 'is-on' : ''}" data-sidx="${dIdx}" style="padding-left:${12 + pad + 8}px">
+            <span class="dak-seg-dot" style="background:${esc(st.seg.color || '#2563eb')}"></span>
+            <span class="truncate flex-1 text-left">${esc(st.seg.name)}</span>
+            <small>${st.noa} · ${fmtShort(st.os)}</small>
+          </button>`;
+        }).join('');
+        return `<div class="dak-mtree-grp">
+          <div class="dak-mtree-head is-d${Math.min(node.depth, 2)}" style="padding-left:${8 + pad}px">
+            <b class="truncate">${esc(node.label)}</b>
+            <span>${node.noa} rek · ${fmtShort(node.os)}</span>
+          </div>
+          ${leavesHtml}
+          ${node.children.map(emitMini).join('')}
+        </div>`;
+      }
+      return roots.map(emitMini).join('');
+    }
+
     function renderList() {
       const host = document.getElementById('dakSegList');
       const unm = document.getElementById('dakSegUnmapped');
       if (!host) return;
       const st = computeLiveStats();
 
-      host.innerHTML = draft.map((sg, idx) => {
-        const info = st.map[sg.id] || { noa: 0, os: 0 };
-        return `
-        <div class="dak-seg-item ${idx === selectedIdx ? 'is-on' : ''}" data-sidx="${idx}">
-          <span class="dak-seg-dot" style="background:${esc(sg.color || '#2563eb')}"></span>
-          <div class="dak-seg-imeta">
-            <b>${idx + 1}. ${esc(sg.name)}</b>
-            <small>${esc(sg.group)} · ${info.noa.toLocaleString('id-ID')} rek · ${fmtShort(info.os)}</small>
-          </div>
-          <div class="dak-seg-iacts">
-            <button type="button" data-move="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Naikkan prioritas">↑</button>
-            <button type="button" data-move="down" data-idx="${idx}" ${idx === draft.length - 1 ? 'disabled' : ''} title="Turunkan prioritas">↓</button>
-          </div>
-        </div>`;
-      }).join('');
-
-      host.querySelectorAll('.dak-seg-item').forEach(el => {
-        el.addEventListener('click', e => {
-          const mv = e.target.closest('[data-move]');
-          if (mv) {
-            e.stopPropagation();
-            const i = Number(mv.dataset.idx);
-            const j = mv.dataset.move === 'up' ? i - 1 : i + 1;
-            if (j >= 0 && j < draft.length) {
-              const tmp = draft[i]; draft[i] = draft[j]; draft[j] = tmp;
-              selectedIdx = j;
-              renderList();
-              renderEditor();
-            }
-            return;
-          }
-          selectedIdx = Number(el.dataset.sidx);
-          renderList();
-          renderEditor();
+      if (leftTab === 'tree') {
+        host.innerHTML = renderMiniTreePreview(st.rows);
+        host.querySelectorAll('[data-sidx]').forEach(el => {
+          el.onclick = () => {
+            const i = Number(el.dataset.sidx);
+            if (i >= 0) { selectedIdx = i; renderList(); renderEditor(); }
+          };
         });
-      });
+      } else {
+        host.innerHTML = draft.map((sg, idx) => {
+          const info = st.map[sg.id] || { noa: 0, os: 0 };
+          return `
+          <div class="dak-seg-item ${idx === selectedIdx ? 'is-on' : ''}" data-sidx="${idx}">
+            <span class="dak-seg-dot" style="background:${esc(sg.color || '#2563eb')}"></span>
+            <div class="dak-seg-imeta">
+              <b>${idx + 1}. ${esc(sg.name)}</b>
+              <small>${esc(sg.group)} · ${info.noa.toLocaleString('id-ID')} rek · ${fmtShort(info.os)}</small>
+            </div>
+            <div class="dak-seg-iacts">
+              <button type="button" data-move="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Naikkan prioritas">↑</button>
+              <button type="button" data-move="down" data-idx="${idx}" ${idx === draft.length - 1 ? 'disabled' : ''} title="Turunkan prioritas">↓</button>
+            </div>
+          </div>`;
+        }).join('');
+
+        host.querySelectorAll('.dak-seg-item').forEach(el => {
+          el.addEventListener('click', e => {
+            const mv = e.target.closest('[data-move]');
+            if (mv) {
+              e.stopPropagation();
+              const i = Number(mv.dataset.idx);
+              const j = mv.dataset.move === 'up' ? i - 1 : i + 1;
+              if (j >= 0 && j < draft.length) {
+                const tmp = draft[i]; draft[i] = draft[j]; draft[j] = tmp;
+                selectedIdx = j;
+                renderList();
+                renderEditor();
+              }
+              return;
+            }
+            selectedIdx = Number(el.dataset.sidx);
+            renderList();
+            renderEditor();
+          });
+        });
+      }
 
       if (unm) {
         unm.innerHTML = st.total
@@ -15044,9 +15233,15 @@ document.addEventListener('click',function(){});
       if (!box) return;
       const sg = draft[selectedIdx];
       if (!sg) { box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Pilih segmen di sebelah kiri.</div>'; return; }
-      const st = computeLiveStats();
-      const info = st.map[sg.id] || { noa: 0, os: 0, samples: [] };
-      const existingGroups = Array.from(new Set(['KONSUMTIF', 'MIKRO', 'KECIL (Exc. KUR)', 'MENENGAH', 'KORPORASI'].concat(draft.map(x => x.group))));
+      const existingGroups = Array.from(new Set([
+        'KREDIT KONSUMTIF',
+        'KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT KUR MIKRO',
+        'KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT KUR KECIL',
+        'KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT 4S',
+        'KREDIT PRODUKTIF > KREDIT INVESTASI > KREDIT KUR MIKRO',
+        'KREDIT PRODUKTIF > KREDIT INVESTASI > KREDIT KUR KECIL',
+        'KREDIT PRODUKTIF > KREDIT INVESTASI > KREDIT 4S'
+      ].concat(draft.map(x => x.group))));
 
       box.innerHTML = `
         <div class="dak-seg-edhead">
@@ -15058,11 +15253,11 @@ document.addEventListener('click',function(){});
         </div>
 
         <div class="dak-seg-formgrid">
-          <label>Nama Segmentasi
-            <input type="text" id="dakSegName" value="${esc(sg.name)}" placeholder="Contoh: KUR Mikro / KPR / Kredit Pensiunan"/>
+          <label>Nama Segmentasi (Ujung / Leaf)
+            <input type="text" id="dakSegName" value="${esc(sg.name)}" placeholder="Contoh: Kredit KUR Mikro Modal Kerja"/>
           </label>
-          <label>Kelompok Induk (Bisa ketik baru)
-            <input type="text" id="dakSegGroup" list="dakSegGroupDL" value="${esc(sg.group)}" placeholder="KONSUMTIF / MIKRO / KECIL"/>
+          <label>Jalur Kelompok Induk (pisah dengan &gt; untuk bertingkat)
+            <input type="text" id="dakSegGroup" list="dakSegGroupDL" value="${esc(sg.group)}" placeholder="KREDIT PRODUKTIF > KREDIT MODAL KERJA > KREDIT KUR MIKRO"/>
             <datalist id="dakSegGroupDL">${existingGroups.map(g => `<option value="${esc(g)}"></option>`).join('')}</datalist>
           </label>
           <label>Warna Identitas
@@ -15110,7 +15305,10 @@ document.addEventListener('click',function(){});
       `;
 
       box.querySelector('#dakSegName').oninput = e => { sg.name = e.target.value; renderList(); };
-      box.querySelector('#dakSegGroup').oninput = e => { sg.group = e.target.value.toUpperCase(); renderList(); };
+      box.querySelector('#dakSegGroup').oninput = e => {
+        sg.group = e.target.value.split('>').map(p => p.trim().toUpperCase()).filter(Boolean).join(' > ');
+        renderList();
+      };
       box.querySelector('#dakSegColor').oninput = e => { sg.color = e.target.value; renderList(); };
       box.querySelector('#dakSegProy').onchange = e => { sg.inProyeksi = e.target.checked; };
       box.querySelector('#dakSegMatch').onchange = e => { sg.match = e.target.value; renderList(); renderEditor(); };
@@ -15160,6 +15358,14 @@ document.addEventListener('click',function(){});
       updatePreviewBox();
     }
 
+    wrap.querySelectorAll('#dakSegLeftTabs [data-ltab]').forEach(b => {
+      b.onclick = () => {
+        leftTab = b.dataset.ltab;
+        wrap.querySelectorAll('#dakSegLeftTabs [data-ltab]').forEach(x => x.classList.toggle('is-on', x === b));
+        renderList();
+      };
+    });
+
     wrap.querySelector('#dakSegClose').onclick = () => wrap.remove();
     wrap.querySelector('#dakSegCancel').onclick = () => wrap.remove();
     wrap.querySelector('#dakSegBack').onclick = () => { wrap.remove(); if (window.dakOpenSettingsCenter) window.dakOpenSettingsCenter(); };
@@ -15169,7 +15375,7 @@ document.addEventListener('click',function(){});
       draft.push({
         id: 'seg_' + Date.now(),
         name: 'Segmen Baru',
-        group: 'PRODUKTIF',
+        group: 'KREDIT PRODUKTIF > KREDIT MODAL KERJA',
         color: '#6366f1',
         inProyeksi: true,
         match: 'ALL',
@@ -15185,6 +15391,7 @@ document.addEventListener('click',function(){});
       selectedIdx = 0;
       renderList();
       renderEditor();
+      if (window.showToast) window.showToast('Template Hierarki 11 Segmen dimuat! Sesuaikan aturan lalu klik Simpan.', 'info');
     };
 
     wrap.querySelector('#dakSegSave').onclick = () => {
@@ -15196,7 +15403,7 @@ document.addEventListener('click',function(){});
         .withSuccessHandler(res => {
           const finalSegs = (res && Array.isArray(res.segments)) ? res.segments : draft;
           window.dakSegEngine.setSegments(finalSegs);
-          if (window.showToast) window.showToast('Segmentasi kredit disimpan & diterapkan ke seluruh DaKOPen!', 'success');
+          if (window.showToast) window.showToast('Segmentasi hierarki disimpan & diterapkan ke seluruh DaKOPen!', 'success');
           wrap.remove();
         })
         .withFailureHandler(err => {
@@ -15207,7 +15414,6 @@ document.addEventListener('click',function(){});
         .adminSaveCreditSegments(draft, actor);
     };
 
-    // Fetch latest server config + distinct values from snapshot
     fillDatalists();
     renderList();
     renderEditor();
