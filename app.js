@@ -10522,7 +10522,7 @@ window.dakOpenSettingsCenter = function(){
  wrap.innerHTML=`<section class="dak-settings-shell" role="dialog" aria-modal="true" aria-labelledby="dak-settings-title">
    <header>
      <div>
-       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1618</span>
+       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1619</span>
        <h2 id="dak-settings-title">Pengaturan Aplikasi</h2>
        <p>Pusat kendali Administrator untuk akses pengguna, automasi Telegram, upload data, dan utilitas sistem.</p>
      </div>
@@ -10563,7 +10563,7 @@ window.dakOpenSettingsCenter = function(){
    <div id="dak-settings-syspanel" class="dak-settings-syspanel" hidden>
      <div class="dak-sys-meta">
        <span><i class="fas fa-user-shield"></i> Sesi: <b>${String(userLabel).replace(/</g,'&lt;')}</b></span>
-       <span><i class="fas fa-code-branch"></i> Versi: <b>v1618</b></span>
+       <span><i class="fas fa-code-branch"></i> Versi: <b>v1619</b></span>
        <span id="dak-sys-net"><i class="fas fa-wifi"></i> Status: <b>${onlineTxt}</b></span>
        <span id="dak-sys-ping"><i class="fas fa-bolt"></i> Server: <b>Belum diuji</b></span>
      </div>
@@ -14671,6 +14671,14 @@ document.addEventListener('click',function(){});
     return 'Rp ' + Math.round(n).toLocaleString('id-ID');
   };
 
+  function normCode(fld, s) {
+    const str = String(s == null ? '' : s).toUpperCase().replace(/\s+/g, ' ').trim();
+    if ((fld === 'L0LNTY' || fld === 'FSGOKR') && /^\d+$/.test(str)) {
+      return String(parseInt(str, 10));
+    }
+    return str;
+  }
+
   function evalRule(l0, ly, ec, fg, rl) {
     if (!rl || !rl.field) return false;
     const fld = String(rl.field).toUpperCase().trim();
@@ -14678,13 +14686,17 @@ document.addEventListener('click',function(){});
     const val = String(rl.val == null ? '' : rl.val).toUpperCase().replace(/\s+/g, ' ').trim();
     const op = String(rl.op || 'eq').toLowerCase();
     if (!val) return false;
-    if (op === 'eq') return src === val;
-    if (op === 'neq') return src !== val;
-    if (op === 'contains') return src.indexOf(val) !== -1;
-    if (op === 'not_contains') return src.indexOf(val) === -1;
-    if (op === 'starts') return src.indexOf(val) === 0;
-    if (op === 'in') return val.split(',').map(x => x.trim()).filter(Boolean).indexOf(src) !== -1;
-    return src === val;
+    const srcN = normCode(fld, src);
+    const valN = normCode(fld, val);
+    if (op === 'eq') return src === val || srcN === valN;
+    if (op === 'neq') return src !== val && srcN !== valN;
+    if (op === 'contains') return src.indexOf(val) !== -1 || srcN.indexOf(valN) !== -1;
+    if (op === 'not_contains') return src.indexOf(val) === -1 && srcN.indexOf(valN) === -1;
+    if (op === 'starts') return src.indexOf(val) === 0 || srcN.indexOf(valN) === 0;
+    if (op === 'in') {
+      return val.split(',').map(x => x.trim()).filter(Boolean).some(p => p === src || normCode(fld, p) === srcN);
+    }
+    return src === val || srcN === valN;
   }
 
   function classifyRow(r, listOverride) {
@@ -14922,6 +14934,61 @@ document.addEventListener('click',function(){});
       return { map, unmapped, total: rows.length };
     }
 
+    function computeRawMatch(sg) {
+      const d = window.app && window.app.state && window.app.state.data;
+      const rows = (d && Array.isArray(d.all_list)) ? d.all_list : [];
+      let noa = 0, os = 0;
+      const samples = [];
+      const takenBy = {};
+      rows.forEach(r => {
+        const solo = classifyRow(r, [sg]);
+        if (solo && solo.id === sg.id) {
+          noa++;
+          os += Number(r.os) || 0;
+          if (samples.length < 4) samples.push(r.nama);
+          const eff = classifyRow(r, draft);
+          if (eff && eff.id !== sg.id) {
+            takenBy[eff.name] = (takenBy[eff.name] || 0) + 1;
+          }
+        }
+      });
+      return { noa, os, samples, takenBy };
+    }
+
+    function updatePreviewBox() {
+      const prevEl = document.getElementById('dakSegPreview');
+      const sg = draft[selectedIdx];
+      if (!prevEl || !sg) return;
+      const st = computeLiveStats();
+      const info = st.map[sg.id] || { noa: 0, os: 0, samples: [] };
+      const raw = computeRawMatch(sg);
+      const takenEntries = Object.entries(raw.takenBy).sort((a, b) => b[1] - a[1]);
+      const takenHtml = takenEntries.length
+        ? `<div class="dak-seg-conflict">
+             <i class="fas fa-triangle-exclamation"></i>
+             <span>Aturan ini cocok dengan <b>${raw.noa.toLocaleString('id-ID')} rekening (${fmtShort(raw.os)})</b> secara murni, namun <b>${(raw.noa - info.noa).toLocaleString('id-ID')} rek</b> sudah diambil segmen prioritas lebih tinggi (${takenEntries.slice(0, 3).map(x => `<b>${esc(x[0])}</b>: ${x[1]}`).join(', ')}).</span>
+             <button type="button" class="dak-seg-promotebtn" id="dakSegPromoteTop"><i class="fas fa-arrow-up"></i> Naikkan ke Prioritas #1</button>
+           </div>`
+        : '';
+
+      const sampleList = info.samples.length ? info.samples : raw.samples;
+      prevEl.innerHTML = `
+        <div><i class="fas fa-bolt text-emerald-500"></i> Pratinjau Efektif (sesuai prioritas #${selectedIdx + 1}): <b>${info.noa.toLocaleString('id-ID')} rekening</b> · <b>${fmtShort(info.os)}</b></div>
+        ${sampleList.length ? `<small>Contoh: ${sampleList.map(esc).join(', ')}</small>` : `<small>Belum ada rekening cocok dengan aturan di atas (cek format nilai di daftar saran atau muat ulang data).</small>`}
+        ${takenHtml}`;
+
+      const pBtn = prevEl.querySelector('#dakSegPromoteTop');
+      if (pBtn) {
+        pBtn.onclick = () => {
+          const item = draft.splice(selectedIdx, 1)[0];
+          draft.unshift(item);
+          selectedIdx = 0;
+          renderList();
+          renderEditor();
+        };
+      }
+    }
+
     function renderList() {
       const host = document.getElementById('dakSegList');
       const unm = document.getElementById('dakSegUnmapped');
@@ -15039,10 +15106,7 @@ document.addEventListener('click',function(){});
           `).join('')}
         </div>
 
-        <div class="dak-seg-preview">
-          <div><i class="fas fa-bolt text-emerald-500"></i> Pratinjau Cocok di Snapshot Aktif: <b>${info.noa.toLocaleString('id-ID')} rekening</b> · <b>${fmtShort(info.os)}</b></div>
-          ${info.samples.length ? `<small>Contoh: ${info.samples.map(esc).join(', ')}</small>` : `<small>Belum ada rekening cocok (atau muat ulang data setelah deploy Code.gs v1617).</small>`}
-        </div>
+        <div class="dak-seg-preview" id="dakSegPreview"></div>
       `;
 
       box.querySelector('#dakSegName').oninput = e => { sg.name = e.target.value; renderList(); };
@@ -15083,15 +15147,17 @@ document.addEventListener('click',function(){});
           sg.rules[rIdx].field = fSel.value;
           vInp.setAttribute('list', 'dakDL_' + fSel.value);
           renderList();
+          updatePreviewBox();
         };
-        oSel.onchange = () => { sg.rules[rIdx].op = oSel.value; renderList(); };
-        vInp.oninput = () => { sg.rules[rIdx].val = vInp.value; renderList(); };
+        oSel.onchange = () => { sg.rules[rIdx].op = oSel.value; renderList(); updatePreviewBox(); };
+        vInp.oninput = () => { sg.rules[rIdx].val = vInp.value; renderList(); updatePreviewBox(); };
         rmBtn.onclick = () => {
           sg.rules.splice(rIdx, 1);
           renderList();
           renderEditor();
         };
       });
+      updatePreviewBox();
     }
 
     wrap.querySelector('#dakSegClose').onclick = () => wrap.remove();

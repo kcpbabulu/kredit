@@ -4483,3 +4483,41 @@ html.dark .dak-seg-preview { background: rgba(16, 185, 129, 0.15); color: #6ee7b
   background: #f8fafc;
 }
 html.dark .dak-seg-foot { border-color: #1e293b; background: #0b1220; }
+
+/* =====================================================================
+   v1619 — Live Preview Priority Conflict Notice & Promote Button
+   ===================================================================== */
+.dak-seg-conflict {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #92400e;
+  font-size: 10.5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+html.dark .dak-seg-conflict {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+.dak-seg-promotebtn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  min-height: 26px !important;
+  border-radius: 7px;
+  border: 0;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dak-seg-promotebtn:hover { background: #b45309; }
