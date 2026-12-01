@@ -10522,7 +10522,7 @@ window.dakOpenSettingsCenter = function(){
  wrap.innerHTML=`<section class="dak-settings-shell" role="dialog" aria-modal="true" aria-labelledby="dak-settings-title">
    <header>
      <div>
-       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1617</span>
+       <span class="dak-settings-eyebrow">SYSTEM CONTROL CENTER · v1618</span>
        <h2 id="dak-settings-title">Pengaturan Aplikasi</h2>
        <p>Pusat kendali Administrator untuk akses pengguna, automasi Telegram, upload data, dan utilitas sistem.</p>
      </div>
@@ -10549,7 +10549,7 @@ window.dakOpenSettingsCenter = function(){
      </button>
      <button type="button" data-settings-open="segments">
        <span class="dak-settings-icon segments"><i class="fas fa-layer-group"></i></span>
-       <b>Segmentasi Kredit (L0LNTY · LYTITL · ECNAME)</b>
+       <b>Segmentasi Kredit (L0LNTY · LYTITL · ECNAME · FSGOKR)</b>
        <small>Atur aturan KUR Mikro/Kecil, KPR, Karyawan, KMK, KI, atau tambah segmen baru ke seluruh DaKOPen.</small>
        <span class="dak-settings-link">Atur Segmentasi <i class="fas fa-arrow-right"></i></span>
      </button>
@@ -10563,7 +10563,7 @@ window.dakOpenSettingsCenter = function(){
    <div id="dak-settings-syspanel" class="dak-settings-syspanel" hidden>
      <div class="dak-sys-meta">
        <span><i class="fas fa-user-shield"></i> Sesi: <b>${String(userLabel).replace(/</g,'&lt;')}</b></span>
-       <span><i class="fas fa-code-branch"></i> Versi: <b>v1617</b></span>
+       <span><i class="fas fa-code-branch"></i> Versi: <b>v1618</b></span>
        <span id="dak-sys-net"><i class="fas fa-wifi"></i> Status: <b>${onlineTxt}</b></span>
        <span id="dak-sys-ping"><i class="fas fa-bolt"></i> Server: <b>Belum diuji</b></span>
      </div>
@@ -13676,7 +13676,7 @@ document.addEventListener('click',function(){});
         if (curComp && getCompLabel(r) !== curComp) return false;
         if (curSector && getSecLabel(r) !== curSector) return false;
         if (q) {
-          const hay = (String(r.nama || '') + ' ' + String(r.loan || '') + ' ' + String(r.pk || '') + ' ' + String(r.br || '') + ' ' + String(r.sektor || '') + ' ' + String(r.gol || '') + ' ' + String(r.l0 || '') + ' ' + String(r.ly || '') + ' ' + String(r.seg || '')).toLowerCase();
+          const hay = (String(r.nama || '') + ' ' + String(r.loan || '') + ' ' + String(r.pk || '') + ' ' + String(r.br || '') + ' ' + String(r.sektor || '') + ' ' + String(r.gol || '') + ' ' + String(r.l0 || '') + ' ' + String(r.ly || '') + ' ' + String(r.fg || '') + ' ' + String(r.seg || '')).toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -14645,8 +14645,8 @@ document.addEventListener('click',function(){});
     { id: 'karyawan', name: 'Kredit Karyawan', group: 'KONSUMTIF', color: '#0ea5e9', inProyeksi: true, match: 'ALL', rules: [{ field: 'LYTITL', op: 'eq', val: 'KONSUMTIF - EFEKTIF RATA2' }] },
     { id: 'kpr', name: 'KPR', group: 'KONSUMTIF', color: '#10b981', inProyeksi: true, match: 'ALL', rules: [{ field: 'ECNAME', op: 'eq', val: 'SEK.EKONOMI PERUMAHAN LAIN' }] },
     { id: 'multiguna', name: 'Multiguna (Non KPR)', group: 'KONSUMTIF', color: '#7c3aed', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KONSUM' }, { field: 'L0LNTY', op: 'contains', val: 'KONSUM' }] },
-    { id: 'kur_mikro', name: 'KUR Mikro', group: 'MIKRO', color: '#f59e0b', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KUR MIKRO' }, { field: 'L0LNTY', op: 'contains', val: 'KUR' }] },
-    { id: 'kur_kecil', name: 'KUR Kecil', group: 'MIKRO', color: '#d97706', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KUR KECIL' }] },
+    { id: 'kur_mikro', name: 'KUR Mikro', group: 'MIKRO', color: '#f59e0b', inProyeksi: true, match: 'ANY', rules: [{ field: 'FSGOKR', op: 'eq', val: '10' }, { field: 'LYTITL', op: 'contains', val: 'KUR MIKRO' }] },
+    { id: 'kur_kecil', name: 'KUR Kecil', group: 'MIKRO', color: '#d97706', inProyeksi: true, match: 'ANY', rules: [{ field: 'FSGOKR', op: 'eq', val: '25' }, { field: 'LYTITL', op: 'contains', val: 'KUR KECIL' }] },
     { id: 'mikro_nonkur', name: 'Mikro Non KUR', group: 'MIKRO', color: '#14b8a6', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'MIKRO' }, { field: 'L0LNTY', op: 'contains', val: 'MIKRO' }] },
     { id: 'kecil_kmk', name: 'Kecil Modal Kerja', group: 'KECIL (Exc. KUR)', color: '#2563eb', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KMK' }, { field: 'L0LNTY', op: 'contains', val: 'KMK' }] },
     { id: 'kecil_inv', name: 'Kecil Investasi', group: 'KECIL (Exc. KUR)', color: '#e11d48', inProyeksi: true, match: 'ANY', rules: [{ field: 'LYTITL', op: 'contains', val: 'KI ' }, { field: 'LYTITL', op: 'contains', val: 'KI-' }, { field: 'LYTITL', op: 'contains', val: 'INVEST' }] }
@@ -14660,7 +14660,7 @@ document.addEventListener('click',function(){});
     return JSON.parse(JSON.stringify(DEFAULT_SEGS));
   })();
 
-  let distinctCache = { L0LNTY: [], LYTITL: [], ECNAME: [] };
+  let distinctCache = { L0LNTY: [], LYTITL: [], ECNAME: [], FSGOKR: [] };
 
   const esc = s => (window.escapeHTML ? window.escapeHTML(s) : String(s == null ? '' : s));
   const fmtShort = v => {
@@ -14671,10 +14671,10 @@ document.addEventListener('click',function(){});
     return 'Rp ' + Math.round(n).toLocaleString('id-ID');
   };
 
-  function evalRule(l0, ly, ec, rl) {
+  function evalRule(l0, ly, ec, fg, rl) {
     if (!rl || !rl.field) return false;
     const fld = String(rl.field).toUpperCase().trim();
-    const src = fld === 'L0LNTY' ? l0 : (fld === 'ECNAME' ? ec : ly);
+    const src = fld === 'L0LNTY' ? l0 : (fld === 'ECNAME' ? ec : (fld === 'FSGOKR' ? fg : ly));
     const val = String(rl.val == null ? '' : rl.val).toUpperCase().replace(/\s+/g, ' ').trim();
     const op = String(rl.op || 'eq').toLowerCase();
     if (!val) return false;
@@ -14692,9 +14692,9 @@ document.addEventListener('click',function(){});
     const l0 = String((r && (r.l0 || r.tipe_kredit || r.L0LNTY)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
     const ly = String((r && (r.ly || r.type || r.LYTITL)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
     const ec = String((r && (r.sektor || r.ec || r.ECNAME)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const fg = String((r && (r.fg || r.gol || r.FSGOKR)) || '').toUpperCase().replace(/\s+/g, ' ').trim();
 
-    // If backend hasn't been redeployed yet (no l0 & no ly on row), keep r.seg if present
-    if (!l0 && !ly && !ec) {
+    if (!l0 && !ly && !ec && !fg) {
       return { id: 'lainnya', name: (r && r.seg) || 'Lainnya', group: (r && r.segGrp) || 'LAINNYA', color: '#64748b' };
     }
 
@@ -14704,7 +14704,7 @@ document.addEventListener('click',function(){});
       const isAny = String(sg.match || 'ALL').toUpperCase() === 'ANY';
       let ok = isAny ? false : true;
       for (let j = 0; j < sg.rules.length; j++) {
-        const hit = evalRule(l0, ly, ec, sg.rules[j]);
+        const hit = evalRule(l0, ly, ec, fg, sg.rules[j]);
         if (isAny && hit) { ok = true; break; }
         if (!isAny && !hit) { ok = false; break; }
       }
@@ -14716,16 +14716,18 @@ document.addEventListener('click',function(){});
   function harvestDistinctFromLocal() {
     const d = window.app && window.app.state && window.app.state.data;
     const rows = (d && Array.isArray(d.all_list)) ? d.all_list : [];
-    const s0 = new Set(distinctCache.L0LNTY), s1 = new Set(distinctCache.LYTITL), s2 = new Set(distinctCache.ECNAME);
+    const s0 = new Set(distinctCache.L0LNTY), s1 = new Set(distinctCache.LYTITL), s2 = new Set(distinctCache.ECNAME), s3 = new Set(distinctCache.FSGOKR);
     rows.forEach(r => {
       if (r.l0) s0.add(String(r.l0).trim());
       if (r.ly) s1.add(String(r.ly).trim());
       if (r.sektor) s2.add(String(r.sektor).trim());
+      if (r.fg || r.gol) s3.add(String(r.fg || r.gol).trim());
     });
     distinctCache = {
       L0LNTY: Array.from(s0).sort(),
       LYTITL: Array.from(s1).sort(),
-      ECNAME: Array.from(s2).sort()
+      ECNAME: Array.from(s2).sort(),
+      FSGOKR: Array.from(s3).sort()
     };
   }
 
@@ -14852,11 +14854,11 @@ document.addEventListener('click',function(){});
         <header class="dak-seg-head">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="dak-settings-eyebrow">RULE ENGINE · L0LNTY · LYTITL · ECNAME</span>
+              <span class="dak-settings-eyebrow">RULE ENGINE · L0LNTY · LYTITL · ECNAME · FSGOKR</span>
               <button type="button" class="dak-back-settings-btn" id="dakSegBack"><i class="fas fa-arrow-left"></i> Pengaturan</button>
             </div>
             <h2 id="dak-seg-title">Segmentasi Kredit Global DaKOPen</h2>
-            <p>Atur prioritas &amp; aturan klasifikasi kredit menggunakan kolom <b>L0LNTY</b>, <b>LYTITL</b>, dan <b>ECNAME</b>. Otomatis berlaku di Dashboard, Master Kredit, dan Proyeksi Bulanan.</p>
+            <p>Atur prioritas &amp; aturan klasifikasi kredit menggunakan kolom <b>L0LNTY</b>, <b>LYTITL</b>, <b>ECNAME</b>, dan <b>FSGOKR</b>. Otomatis berlaku di Dashboard, Master Kredit, dan Proyeksi Bulanan.</p>
           </div>
           <button type="button" id="dakSegClose" class="dak-up-closebtn" aria-label="Tutup">×</button>
         </header>
@@ -14864,6 +14866,7 @@ document.addEventListener('click',function(){});
         <datalist id="dakDL_L0LNTY"></datalist>
         <datalist id="dakDL_LYTITL"></datalist>
         <datalist id="dakDL_ECNAME"></datalist>
+        <datalist id="dakDL_FSGOKR"></datalist>
 
         <div class="dak-seg-body">
           <!-- Left: Priority List -->
@@ -14892,7 +14895,7 @@ document.addEventListener('click',function(){});
 
     function fillDatalists() {
       harvestDistinctFromLocal();
-      ['L0LNTY', 'LYTITL', 'ECNAME'].forEach(f => {
+      ['L0LNTY', 'LYTITL', 'ECNAME', 'FSGOKR'].forEach(f => {
         const dl = document.getElementById('dakDL_' + f);
         if (!dl) return;
         dl.innerHTML = (distinctCache[f] || []).map(v => `<option value="${esc(v)}"></option>`).join('');
@@ -15010,7 +15013,7 @@ document.addEventListener('click',function(){});
         </div>
 
         <div class="dak-seg-ruleshead">
-          <b>Aturan Klasifikasi (L0LNTY · LYTITL · ECNAME)</b>
+          <b>Aturan Klasifikasi (L0LNTY · LYTITL · ECNAME · FSGOKR)</b>
           <button type="button" class="dak-seg-addbtn" id="dakSegAddRule"><i class="fas fa-plus"></i> Tambah Aturan</button>
         </div>
         <div class="dak-seg-rules" id="dakSegRules">
@@ -15020,6 +15023,7 @@ document.addEventListener('click',function(){});
                 <option value="L0LNTY" ${rl.field === 'L0LNTY' ? 'selected' : ''}>L0LNTY</option>
                 <option value="LYTITL" ${rl.field === 'LYTITL' ? 'selected' : ''}>LYTITL</option>
                 <option value="ECNAME" ${rl.field === 'ECNAME' ? 'selected' : ''}>ECNAME</option>
+                <option value="FSGOKR" ${rl.field === 'FSGOKR' ? 'selected' : ''}>FSGOKR</option>
               </select>
               <select class="dak-sr-op">
                 <option value="eq" ${rl.op === 'eq' ? 'selected' : ''}>Sama dengan (=)</option>
@@ -15149,7 +15153,8 @@ document.addEventListener('click',function(){});
           distinctCache = {
             L0LNTY: Array.from(new Set((distinctCache.L0LNTY || []).concat(res.distinct.L0LNTY || []))).sort(),
             LYTITL: Array.from(new Set((distinctCache.LYTITL || []).concat(res.distinct.LYTITL || []))).sort(),
-            ECNAME: Array.from(new Set((distinctCache.ECNAME || []).concat(res.distinct.ECNAME || []))).sort()
+            ECNAME: Array.from(new Set((distinctCache.ECNAME || []).concat(res.distinct.ECNAME || []))).sort(),
+            FSGOKR: Array.from(new Set((distinctCache.FSGOKR || []).concat(res.distinct.FSGOKR || []))).sort()
           };
           fillDatalists();
         }
